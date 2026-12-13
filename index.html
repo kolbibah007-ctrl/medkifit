@@ -1,0 +1,2533 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="MedKi Fit">
+    <meta name="theme-color" content="#2E4A44">
+    <title>MedKi Fit — Персональный тренер</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+                    },
+                    colors: {
+                        ios: {
+                            bg: '#F3F5F4',
+                            darkBg: '#0E1413',
+                            card: '#FFFFFF',
+                            darkCard: '#17201E',
+                            darkCardElevated: '#222E2B',
+                            amber: '#4F776D',
+                            amberDark: '#3B5C54',
+                            teal: '#3D7A74',
+                            emerald: '#4E8268',
+                            red: '#C45B56',
+                            gray: '#6E7B77'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            overscroll-behavior-y: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        input, textarea, select {
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .pt-safe {
+            padding-top: max(env(safe-area-inset-top), 14px);
+        }
+
+        .pb-safe-nav {
+            padding-bottom: max(env(safe-area-inset-bottom), 10px);
+        }
+
+        .ios-press {
+            transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.14s ease;
+        }
+        .ios-press:active {
+            transform: scale(0.96);
+            opacity: 0.85;
+        }
+
+        @keyframes sheetSlideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .animate-sheet {
+            animation: sheetSlideUp 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        .animate-fade {
+            animation: fadeIn 0.2s ease forwards;
+        }
+
+        @keyframes phasePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+        .animate-phase {
+            animation: phasePulse 2.4s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="bg-[#E4E9E7] dark:bg-[#090D0C] text-[#1D2926] dark:text-[#EDF2F0] antialiased flex justify-center min-h-screen sm:py-4">
+
+    <div id="app-shell" class="w-full max-w-[430px] h-screen sm:h-[844px] sm:max-h-[900px] sm:rounded-[44px] sm:border-[8px] sm:border-[#243632] dark:sm:border-[#1E2B28] bg-ios-bg dark:bg-ios-darkBg relative flex flex-col shadow-2xl overflow-hidden">
+
+        <!-- Шапка приложения -->
+        <header class="shrink-0 z-30 bg-white/90 dark:bg-ios-darkCard/90 backdrop-blur-xl border-b border-black/5 dark:border-white/10 pt-safe px-4 pb-3">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-[#2F4F48] via-[#3D665D] to-[#568277] text-[#EEF5F3] flex items-center justify-center shadow-sm font-extrabold text-xs tracking-tight shrink-0 border border-white/15">
+                        MK
+                    </div>
+                    <div class="min-w-0">
+                        <p id="header-subtitle" class="text-[10px] font-bold uppercase tracking-wider text-[#3F6B61] dark:text-[#89B8AC] truncate">MedKi Fit · Персональный тренер</p>
+                        <h1 id="header-title" class="text-[20px] font-extrabold tracking-tight leading-tight truncate">Тренировки</h1>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <span id="profile-lock-badge" class="hidden text-[11px] font-extrabold px-2.5 py-1 rounded-xl bg-[#2F4F48] dark:bg-[#233531] text-[#E6F0ED] border border-[#7CA99E]/25"></span>
+                    <button onclick="toggleTheme()" aria-label="Сменить тему" class="ios-press w-9 h-9 rounded-full bg-[#EEF2F0] dark:bg-ios-darkCardElevated flex items-center justify-center text-[#2E423D] dark:text-[#DCE6E3]">
+                        <i id="theme-icon" data-lucide="moon" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="openCheckInModal()" aria-label="Замеры веса и самочувствие" class="ios-press w-9 h-9 rounded-full bg-[#EEF2F0] dark:bg-ios-darkCardElevated flex items-center justify-center text-[#3F6B61] dark:text-[#89B8AC]">
+                        <i data-lucide="scale" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Баннер напоминания тренера -->
+        <div id="coach-reminder-banner" class="hidden relative z-20 mx-3.5 mt-2.5 bg-gradient-to-r from-[#283E39] via-[#32504A] to-[#466B62] text-white rounded-2xl p-3.5 shadow-lg flex items-start justify-between gap-2.5 border border-[#8BB5AA]/25 animate-fade">
+            <div class="flex items-start gap-2.5 min-w-0">
+                <div class="w-7 h-7 rounded-xl bg-white/10 text-[#C9E4DD] flex items-center justify-center shrink-0 mt-0.5">
+                    <i data-lucide="bell-ring" class="w-4 h-4"></i>
+                </div>
+                <div class="min-w-0">
+                    <p id="coach-banner-title" class="text-xs font-extrabold text-[#D6ECE6] truncate">Время тренировки с MedKi Fit</p>
+                    <p id="coach-banner-text" class="text-[11px] text-[#EBF3F0] leading-snug mt-0.5"></p>
+                </div>
+            </div>
+            <button onclick="dismissCoachBanner()" aria-label="Закрыть напоминание" class="ios-press p-1 rounded-lg bg-white/10 text-[#EBF3F0] shrink-0">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+        </div>
+
+        <!-- Основная прокручиваемая область -->
+        <main id="main-content" class="relative z-10 flex-1 min-h-0 px-4 pt-4 pb-6 space-y-4 overflow-y-auto no-scrollbar"></main>
+
+        <!-- Нижняя навигация -->
+        <nav class="shrink-0 w-full z-40 bg-white/95 dark:bg-ios-darkCard/95 backdrop-blur-xl border-t border-black/10 dark:border-white/10 pt-2 pb-safe-nav px-2">
+            <div class="grid grid-cols-4 gap-1">
+                <button onclick="switchTab('workout')" id="nav-workout" class="ios-press flex flex-col items-center justify-center py-1 rounded-xl text-[#3A685E] dark:text-[#89B8AC]">
+                    <i data-lucide="dumbbell" class="w-4 h-4 mb-0.5"></i>
+                    <span class="text-[10px] font-bold">План 52н</span>
+                </button>
+                <button onclick="switchTab('library')" id="nav-library" class="ios-press flex flex-col items-center justify-center py-1 rounded-xl text-ios-gray">
+                    <i data-lucide="layers" class="w-4 h-4 mb-0.5"></i>
+                    <span class="text-[10px] font-semibold">150 упр.</span>
+                </button>
+                <button onclick="switchTab('strategies')" id="nav-strategies" class="ios-press flex flex-col items-center justify-center py-1 rounded-xl text-ios-gray">
+                    <i data-lucide="book-open-check" class="w-4 h-4 mb-0.5"></i>
+                    <span class="text-[10px] font-semibold">Стратегии</span>
+                </button>
+                <button onclick="switchTab('profile')" id="nav-profile" class="ios-press flex flex-col items-center justify-center py-1 rounded-xl text-ios-gray">
+                    <i data-lucide="user-check" class="w-4 h-4 mb-0.5"></i>
+                    <span class="text-[10px] font-semibold">Профиль</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Toast-уведомления -->
+        <div id="toast-container" class="absolute top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-[90%] max-w-[360px] flex flex-col items-center gap-2"></div>
+
+        <!-- Модальные шторки -->
+        <div id="modal-backdrop" onclick="closeModalOnBackdrop(event)" class="hidden absolute inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-end justify-center animate-fade">
+            <div id="modal-sheet" onclick="event.stopPropagation()" class="w-full bg-ios-bg dark:bg-ios-darkCard rounded-t-[28px] max-h-[90%] overflow-y-auto no-scrollbar shadow-2xl animate-sheet pb-safe-nav"></div>
+        </div>
+
+        <!-- Полноэкранный режим совместной тренировки «Тренируемся вместе» -->
+        <div id="live-workout-overlay" class="hidden absolute inset-0 z-50 bg-[#0E1513] text-[#F1F6F4] flex flex-col justify-between pt-safe pb-safe-nav px-4 overflow-y-auto no-scrollbar"></div>
+    </div>
+
+    <script>
+        // =====================================================================
+        // 1. КОНФИГУРАЦИЯ ПРОГРАММ, ЦИТАТ, КНИГ И СТРАТЕГИЙ ПОХУДЕНИЯ
+        // =====================================================================
+
+        const ROOT_STORAGE_KEY = 'medki_fit_coach_v6_duo';
+
+        const MACROCYCLES_META = [
+            {
+                num: 1,
+                weeks: [1, 12],
+                bearTitle: 'Макроцикл I · Быстрый старт и адаптация',
+                kittyTitle: 'Макроцикл I · Старт и похудение',
+                bearKcal: '2 250–2 450 ккал · Б 145–165 г · Ж 65–80 г',
+                kittyKcal: '1 650–1 800 ккал · Б 115–135 г · Ж 50–65 г'
+            },
+            {
+                num: 2,
+                weeks: [13, 24],
+                bearTitle: 'Макроцикл II · Углублённое похудение и плотность',
+                kittyTitle: 'Макроцикл II · Углублённое похудение',
+                bearKcal: 'Пересчёт дефицита под текущий вес · Б 145–165 г',
+                kittyKcal: 'Пересчёт дефицита под текущий вес · Б 115–135 г'
+            },
+            {
+                num: 3,
+                weeks: [25, 36],
+                bearTitle: 'Макроцикл III · Финишный дожим к ~83 кг и ~18% жира',
+                kittyTitle: 'Макроцикл III · Продвижение к ~70 кг',
+                bearKcal: 'Нед. 33–36: +100–150 ккал/нед выход на поддержку',
+                kittyKcal: 'Нед. 33–36: плавный выход на поддержку, Б 115–135 г'
+            },
+            {
+                num: 4,
+                weeks: [37, 52],
+                bearTitle: 'Макроцикл IV · Набор мышечной массы и качество',
+                kittyTitle: 'Макроцикл IV · Укрепление и набор мышечной массы',
+                bearKcal: 'Профицит +5–10% от поддержки · Б 145–165 г',
+                kittyKcal: 'Поддержка или +5–10% профицит · Б 115–135 г'
+            }
+        ];
+
+        const BLOCKS_12_META = [
+            { block: 1, weeks: [1, 4], bear: 'Блок 1: Адаптация и база без гирь (штанга 20 кг, 2×10 кг)', kitty: 'Блок 1: Привычка, техника и старт похудения (30 мин)' },
+            { block: 2, weeks: [5, 8], bear: 'Блок 2: Подключение гирь 8 и 16 кг (А/Б, Нед. 8 — разгрузка)', kitty: 'Блок 2: Гири 8 и 16 кг + чередование День 1/2 (Нед. 8 — разгрузка)' },
+            { block: 3, weeks: [9, 12], bear: 'Блок 3: Рост силового объёма и контроль веса (Нед. 12 — замеры)', kitty: 'Блок 3: Ускорение прогресса и закрепление (Нед. 12 — замеры)' },
+            { block: 4, weeks: [13, 16], bear: 'Блок 4: Плотность (отдых 45–60с) и негатив 4 сек (Нед. 16 — разгрузка)', kitty: 'Блок 4: Суперпары и лестница 8-10-12 (Нед. 16 — разгрузка)' },
+            { block: 5, weeks: [17, 20], bear: 'Блок 5: Односторонняя стабильность и баланс', kitty: 'Блок 5: Силовые акценты и рост шагов к 8 500–9 500' },
+            { block: 6, weeks: [21, 24], bear: 'Блок 6: Середина года — пересчёт дефицита (Нед. 24 — разгрузка)', kitty: 'Блок 6: Экватор года — пересчёт ккал (Нед. 24 — разгрузка)' },
+            { block: 7, weeks: [25, 28], bear: 'Блок 7: Устойчивый дожим жира (RIR 1–2, без урезания еды)', kitty: 'Блок 7: Ровный ритм без выгорания (щадящий режим при стрессе)' },
+            { block: 8, weeks: [29, 32], bear: 'Блок 8: Выход к ~83 кг / ~18% жира (Нед. 32 — разгрузка)', kitty: 'Блок 8: Финишный отрезок снижения веса (Нед. 32 — разгрузка)' },
+            { block: 9, weeks: [33, 36], bear: 'Блок 9: Плавный выход из дефицита на поддержку (+100–150 ккал/нед)', kitty: 'Блок 9: Выход на поддержку после снижения веса' },
+            { block: 10, weeks: [37, 40], bear: 'Блок 10: Старт набора мышц (3–4 подх., RIR 1–2)', kitty: 'Блок 10: Фокус на тонус и набор мышц (+5–10% ккал)' },
+            { block: 11, weeks: [41, 44], bear: 'Блок 11: Силовой рост и плотность мышц (верх / низ)', kitty: 'Блок 11: Силовое развитие и плотность (ягодицы, спина, плечи)' },
+            { block: 12, weeks: [45, 52], bear: 'Блок 12: Финал года и оценка прогресса (Нед. 48 — разгрузка)', kitty: 'Блок 12: Финал года и подведение итогов (Нед. 48 — разгрузка)' }
+        ];
+
+        const ANNA_FORMAT_MODES = [
+            { id: 'standard', label: 'Обычный сет', hint: 'Классические подходы с отдыхом 45–60 сек и контролем темпа.' },
+            { id: 'ladder', label: 'Лестница 8-10-12', hint: 'Повторения идут лесенкой 8 → 10 → 12 (или 12 → 10 → 8) для свежести.' },
+            { id: 'superset', label: 'Суперпары', hint: 'Упражнения 1+2 и 3+4 выполняются парами без долгого простоя.' },
+            { id: 'interval5', label: 'Интервал-финиш 5м', hint: 'В конце 30-мин сессии 4–5 циклов: 30 сек бодрее / 30 сек ровно.' }
+        ];
+
+        const MOTIVATIONAL_QUOTES = [
+            {
+                quote: 'Успех — это не резкий рывок, а сумма небольших повторяемых действий, которые ты делаешь каждый день.',
+                source: 'Джеймс Клир · «Атомные привычки»'
+            },
+            {
+                quote: 'Дисциплина — это решение делать то, что нужно для твоей цели, даже когда настроение не на высоте.',
+                source: 'MedKi Fit · Наставник'
+            },
+            {
+                quote: 'Надёжное похудение строится не на голоде, а на устойчивом дефиците энергии, достатке белка и хорошем сне.',
+                source: 'Алан Арагон · «Гибкая диета»'
+            },
+            {
+                quote: 'Силовые упражнения во время снижения веса защищают мышцы и помогают телу выглядеть подтянутым, а не истощённым.',
+                source: 'MedKi Fit · Методика прогрессии'
+            },
+            {
+                quote: 'Недосып усиливает тягу к быстрым калориям и снижает мотивацию двигаться. Сон 7–8 часов — часть твоей формы.',
+                source: 'Мэттью Уокер · «Зачем мы спим»'
+            },
+            {
+                quote: 'Самокритика редко помогает сдвинуться с места, а доброжелательный фокус на следующем шаге возвращает контроль.',
+                source: 'Келли Макгонигал · «Сила воли»'
+            }
+        ];
+
+        const BEAR_MOTIVATION_NOTIFICATIONS = [
+            {
+                title: 'MedKi Fit · Настрой на день',
+                body: 'Медвежонок, ты держишь отличный курс! Спокойный ритм, ровный выдох и шаг за шагом к твоим 83 кг.'
+            },
+            {
+                title: 'MedKi Fit · Поддержка тренера',
+                body: 'Не гонись за рекордами в потолок пульса — важна техника, запас RIR и регулярность. Ты справишься!'
+            },
+            {
+                title: 'MedKi Fit · Фокус на цели',
+                body: 'Каждый подход, прогулка и хороший сон приближают тебя к сильной и подтянутой форме. Погнали!'
+            }
+        ];
+
+        const KITTY_LOVE_AND_MOTIVATION_NOTIFICATIONS = [
+            {
+                title: 'MedKi Fit · От Медвежонка',
+                body: 'Кисуня, Медвежонок тебя очень любит и напоминает: ты у него самая красивая!'
+            },
+            {
+                title: 'MedKi Fit · Тёплое напоминание',
+                body: 'Кисуня, знай: Медвежонок тебя обожает. Для него ты самая красивая на свете, и у тебя всё обязательно получится!'
+            },
+            {
+                title: 'MedKi Fit · Мягкая мотивация',
+                body: 'Кисуня, всего 30 минут в своём темпе — и ты умничка. Медвежонок тебя любит и считает самой красивой!'
+            }
+        ];
+
+        const WEIGHT_LOSS_STRATEGIES = [
+            {
+                title: '1. Мягкий дефицит калорий (−15…20%) без голода',
+                tag: 'Основа жиросжигания',
+                summary: 'Снижение калорийности на 300–450 ккал от нормы поддержания позволяет терять жир стабильно без срывов и падения энергии.',
+                action: 'Опирайтесь на расчёт в калькуляторе ниже и корректируйте каждые 2–3 недели по динамике веса и самочувствию.'
+            },
+            {
+                title: '2. Белок и клетчатка в каждом приёме пищи',
+                tag: 'Сытость и мышцы',
+                summary: '1.5–1.8 г белка на кг веса защищают мышечную массу при похудении, а овощи и клетчатка заполняют объём желудка.',
+                action: 'В каждый основной приём пищи добавляйте источник белка (мясо, рыба, птица, яйца, творог, бобовые) и порцию овощей.'
+            },
+            {
+                title: '3. Правило тарелки и порядок еды',
+                tag: 'Пищевое поведение',
+                summary: 'Половина тарелки — некрахмалистые овощи, четверть — белок, четверть — сложные углеводы и немного полезных жиров.',
+                action: 'Начинайте обед и ужин с овощей и белка — это помогает вовремя почувствовать естественную сытость.'
+            },
+            {
+                title: '4. Ежедневная бытовая активность (NEAT)',
+                tag: 'Скрытый расход',
+                summary: 'Прогулки, подъём по лестнице, домашние дела и разминки в течение дня сжигают заметно больше энергии, чем кажется.',
+                action: 'Добавьте 10–15 минут спокойной ходьбы после еды и делайте короткие разминки каждый час сидячей работы.'
+            },
+            {
+                title: '5. Прогрессия в силовых и функциональных упражнениях',
+                tag: 'Рельеф и метаболизм',
+                summary: 'Постепенное добавление повторений, подходов или рабочего веса подаёт организму сигнал сохранять и укреплять мышцы.',
+                action: 'Ведите тренировку с запасом 1–2 повторения до отказа (RIR 1–2) и используйте разгрузочную каждую 4-ю неделю.'
+            },
+            {
+                title: '6. Вода, сон и антистресс-рутина',
+                tag: 'Восстановление',
+                summary: 'Обезвоживание часто маскируется под голод, а хронический стресс и недосып мешают восстановлению и соблюдению плана.',
+                action: 'Держите стакан или бутылку воды рядом, ложитесь спать в одно время и отмечайте самочувствие перед тренировкой.'
+            }
+        ];
+
+        const BEST_BOOKS = [
+            {
+                title: '«Атомные привычки»',
+                author: 'Джеймс Клир',
+                focus: 'Формирование устойчивых привычек без надрыва',
+                takeaway: 'Привязывайте тренировку к конкретному времени и месту, упрощайте старт («правило 2 минут») и оценивайте себя по регулярности, а не по идеальному дню.'
+            },
+            {
+                title: '«Гибкая диета»',
+                author: 'Алан Арагон',
+                focus: 'Устойчивое похудение и состав тела',
+                takeaway: 'Главное — общий баланс калорий и достаточное количество белка на дистанции недель и месяцев, а не жёсткие списки «запрещённых» продуктов.'
+            },
+            {
+                title: '«Код ожирения»',
+                author: 'Д-р Джейсон Фанг',
+                focus: 'Гормональный фон, сытость и перекусы',
+                takeaway: 'Постоянные хаотичные перекусы и ультрапереработанные сладости мешают ощущать естественный голод и насыщение; цельная еда работает надёжнее.'
+            },
+            {
+                title: '«Зачем мы спим»',
+                author: 'Мэттью Уокер',
+                focus: 'Сон, восстановление и контроль аппетита',
+                takeaway: 'Недосып меняет гормоны голода и сытости, снижает силу и выносливость, поэтому сон — фундамент любой программы похудения и формы.'
+            },
+            {
+                title: '«Сила воли»',
+                author: 'Келли Макгонигал',
+                focus: 'Самоконтроль, стресс и срывы',
+                takeaway: 'Стресс истощает самоконтроль, а чувство вины после срыва провоцирует новый срыв. Поддержка, сон и понятный план работают лучше жёсткой критики.'
+            }
+        ];
+
+        // =====================================================================
+        // 2. БАЗА ИЗ 150 УПРАЖНЕНИЙ + СПЕЦИАЛЬНЫЕ ДВИЖЕНИЯ ПРОГРАММЫ СЕРГЕЯ И АНИ
+        // =====================================================================
+
+        const EXERCISE_TEMPLATES = [
+            {
+                id: 'rdl_barbell',
+                name: 'Румынская тяга (штанга 20 кг / гиря 16 кг)',
+                muscle: 'Задняя поверхность бедра, ягодицы и спина',
+                equipment: 'dumbbells',
+                isTimed: false,
+                baseReps: 11,
+                gif: 'https://media.giphy.com/media/l0HlBO7eyXzSZkJri/giphy.gif',
+                photo: 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?auto=format&fit=crop&w=900&q=80',
+                phases: [
+                    { label: 'Старт', hint: 'Стопы на ширине таза, колени мягкие, лопатки собраны, запястья нейтральны.' },
+                    { label: 'Отведение таза', hint: 'На вдохе отводите таз назад, ведя снаряд вдоль бёдер до натяжения задней поверхности.' },
+                    { label: 'Выпрямление', hint: 'На выдохе без задержки дыхания верните таз вперёд за счёт ягодиц.' }
+                ],
+                steps: [
+                    'Возьмите гриф 20 кг или гирю 16 кг нейтральным хватом без залома кистей.',
+                    'Опускайте корпус за счёт отведения таза назад с прямой спиной.',
+                    'На выдохе вернитесь в исходное положение, напрягая ягодицы.'
+                ],
+                mistakes: 'Не округляйте поясницу и не задерживайте дыхание на усилии.'
+            },
+            {
+                id: 'floor_press_db',
+                name: 'Жим гантелей лёжа на полу (2×10 кг)',
+                muscle: 'Грудь, трицепс и передние дельты',
+                equipment: 'dumbbells',
+                isTimed: false,
+                baseReps: 11,
+                gif: 'https://media.giphy.com/media/7Yita1v1da1mo/giphy.gif',
+                photo: 'https://images.unsplash.com/photo-1598971639058-fab3c3109a00?auto=format&fit=crop&w=900&q=80',
+                phases: [
+                    { label: 'Исходное положение', hint: 'Лёжа на коврике, стопы на полу, предплечья вертикальны, запястья ровные.' },
+                    { label: 'Опускание к полу', hint: 'Плавно опустите локти до лёгкого касания коврика под углом ~45° к корпусу.' },
+                    { label: 'Выжим на выдохе', hint: 'На выдохе выжмите гантели вверх без резкого рывка и прогиба.' }
+                ],
+                steps: [
+                    'Лягте на коврик, согните ноги в коленях и плотно прижмите лопатки.',
+                    'Медленно опустите гантели, пока трицепсы мягко не коснутся пола.',
+                    'Выжмите гантели вверх с полным выдохом.'
+                ],
+                mistakes: 'Не заламывайте кисти назад под весом гантелей — держите кулак продолжением предплечья.'
+            },
+            {
+                id: 'bent_over_row_bb',
+                name: 'Тяга штанги / гантели в наклоне (20 кг / 10–16 кг)',
+                muscle: 'Широчайшие мышцы спины и осанка',
+                equipment: 'dumbbells',
+                isTimed: false,
+                baseReps: 11,
+                gif: 'https://media.giphy.com/media/13CoXDiaCcCoyk/giphy.gif',
+                photo: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=80',
+                phases: [
+                    { label: 'Наклон корпуса', hint: 'Спина нейтральная, таз отведён назад, хват комфортный для кистей.' },
+                    { label: 'Тяга к поясу', hint: 'На выдохе потяните снаряд к нижней части живота, сводя лопатки.' },
+                    { label: 'Плавный спуск', hint: 'Под контролем опустите вес вниз, не округляя грудной отдел.' }
+                ],
+                steps: [
+                    'Наклоните корпус примерно на 45°, зафиксируйте пресс и спину.',
+                    'На выдохе потяните локти вдоль корпуса назад.',
+                    'Медленно верните снаряд в нижнюю точку.'
+                ],
+                mistakes: 'Не дёргайте вес поясницей и используйте нейтральный/обратный хват при дискомфорте в кистях.'
+            },
+            {
+                id: 'goblet_squat',
+                name: 'Кубковые приседания у груди (10 кг / гиря 8–16 кг)',
+                muscle: 'Квадрицепсы, ягодицы и кор',
+                equipment: 'bodyweight',
+                isTimed: false,
+                baseReps: 11,
+                gif: 'https://media.giphy.com/media/1qfK1oq6b5D2E/giphy.gif',
+                photo: 'https://images.unsplash.com/photo-1574680096145-d05b474e2155?auto=format&fit=crop&w=900&q=80',
+                phases: [
+                    { label: 'Старт', hint: 'Удерживайте гантель или гирю у груди прижатыми локтями, спина ровная.' },
+                    { label: 'Присед', hint: 'Опускайтесь между бёдер, колени направлены по носкам.' },
+                    { label: 'Подъём', hint: 'На выдохе выжмите себя пятками вверх.' }
+                ],
+                steps: [
+                    'Возьмите гантель 10 кг или гирю 8/16 кг двумя руками у груди.',
+                    'Плавно опуститесь в присед без завала коленей внутрь.',
+                    'На выдохе поднимитесь в исходную стойку.'
+                ],
+                mistakes: 'Не отрывайте пятки от пола и не задерживайте дыхание.'
+            },
+            {
+                id: 'dead_bug',
+                name: '«Мёртвый жук» на коврике',
+                muscle: 'Глубокий кор, пресс и стабилизация поясницы',
+                equipment: 'bodyweight',
+                isTimed: false,
+                baseReps: 10,
+                gif: 'https://media.giphy.com/media/xT8qB72Wf7jYEgo6oE/giphy.gif',
+                photo: 'https://images.unsplash.com/photo-1566241142559-40e1dab266c6?auto=format&fit=crop&w=900&q=80',
+                phases: [
+                    { label: 'Исходная позиция', hint: 'Лёжа на спине, поясница прижата к коврику, руки вверх, колени под 90°.' },
+                    { label: 'Вытяжение', hint: 'На медленном выдохе опустите противоположные руку и ногу к полу.' },
+                    { label: 'Возврат', hint: 'Верните конечности в центр, не отрывая поясницу от коврика.' }
+                ],
+                steps: [
+                    'Прижмите поясницу к полу и поднимите руки и согнутые ноги.',
+                    'Медленно вытяните правую руку и левую ногу на выдохе.',
+                    'Вернитесь в центр и повторите на другую сторону.'
+                ],
+                mistakes: 'Не допускайте прогиба под поясницей при опускании ноги.'
+            },
+            {
+                id: 'ohp_seated',
+                name: 'Жим гантелей / гири сидя или стоя (2×10 кг / 8 кг)',
+                muscle: 'Дельтовидные мышцы и трицепс',
+                equipment: 'dumbbells',
+                isTimed: false,
+                baseReps: 10,
+                gif: 'https://media.giphy.com/media/26AHONQ79FdWZhAIy/giphy.gif',
+                photo: 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=900&q=80',
+                phases: [
+                    { label: 'Старт у плеч', hint: 'Локти чуть впереди корпуса, запястья прямые без залома.' },
+                    { label: 'Жим вверх', hint: 'На выдохе выжмите вес вверх, не прогибая поясницу.' },
+                    { label: 'Плавный спуск', hint: 'Опустите снаряд обратно к плечам под контролем.' }
+                ],
+                steps: [
+                    'Поднимите гантели или гирю к плечам, соберите пресс.',
+                    'На выдохе выжмите вес вверх над головой.',
+                    'Плавно опустите к плечам.'
+                ],
+                mistakes: 'Не запрокидывайте голову и не выгибайте поясницу.'
+            },
+            {
+                id: 'reverse_lunge',
+                name: 'Обратные выпады назад на месте',
+                muscle: 'Ягодицы, бедра и баланс',
+                equipment: 'bodyweight',
+                isTimed: false,
+                baseReps: 10,
+                gif: 'https://media.giphy.com/media/3o7TKVUn7iM8FMEU24/giphy.gif',
+                photo: 'https://images.unsplash.com/photo-1434682881908-b43d0467b798?auto=format&fit=crop&w=900&q=80',
+                phases: [
+                    { label: 'Стойка', hint: 'Корпус ровный, взгляд вперёд, при необходимости лёгкая опора.' },
+                    { label: 'Шаг назад', hint: 'Сделайте шаг назад и опуститесь до мягкого угла ~90° в коленях.' },
+                    { label: 'Возврат', hint: 'Толчком передней пятки вернитесь на выдохе в стойку.' }
+                ],
+                steps: [
+                    'Сделайте контролируемый шаг назад одной ногой.',
+                    'Опустите заднее колено к полу без удара.',
+                    'Вернитесь в исходную позицию на выдохе.'
+                ],
+                mistakes: 'Не заваливайте переднее колено внутрь.'
+            },
+            {
+                id: 'glute_bridge',
+                name: 'Ягодичный мост на полу (с паузой вверху)',
+                muscle: 'Ягодицы и задняя линия бедра',
+                equipment: 'bodyweight',
+                isTimed: false,
+                baseReps: 14,
+                gif: 'https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif',
+                photo: 'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=900&q=80',
+                phases: [
+                    { label: 'Старт на коврике', hint: 'Стопы на ширине таза, при необходимости утяжеление на бёдрах.' },
+                    { label: 'Подъём и пауза', hint: 'На выдохе поднимите таз и зафиксируйте пик на 1–2 сек.' },
+                    { label: 'Спуск', hint: 'Плавно опустите таз вниз без рывка.' }
+                ],
+                steps: [
+                    'Лягте на спину, упритесь пятками в коврик.',
+                    'Поднимите таз за счёт ягодиц и сделайте паузу 2 сек.',
+                    'Медленно опустите таз.'
+                ],
+                mistakes: 'Не переразгибайте поясницу в верхней точке.'
+            },
+            {
+                id: 'plank_forearm',
+                name: 'Планка на предплечьях / коленях (ровное дыхание)',
+                muscle: 'Пресс, кор и стабилизаторы',
+                equipment: 'bodyweight',
+                isTimed: true,
+                baseSeconds: 30,
+                gif: 'https://media.giphy.com/media/xT8qB72Wf7jYEgo6oE/giphy.gif',
+                photo: 'https://images.unsplash.com/photo-1566241142559-40e1dab266c6?auto=format&fit=crop&w=900&q=80',
+                phases: [
+                    { label: 'Опора', hint: 'Локти строго под плечами (нагрузка на кисти исключена).' },
+                    { label: 'Удержание', hint: 'Подкрутите таз, напрягите пресс и дышите без задержек.' },
+                    { label: 'Финиш', hint: 'Сохраняйте ровную линию тела до сигнала таймера.' }
+                ],
+                steps: [
+                    'Встаньте на предплечья и носки (или колени).',
+                    'Дышите ровно и спокойно — без задержки дыхания.',
+                    'Удерживайте нейтральную спину.'
+                ],
+                mistakes: 'Никогда не задерживайте дыхание в планке.'
+            },
+            {
+                id: 'kb_swing',
+                name: 'Махи гирей (свинг 8 кг → 16 кг, контролируемый темп)',
+                muscle: 'Задняя цепь, ягодицы и кардио-выносливость',
+                equipment: 'dumbbells',
+                isTimed: false,
+                baseReps: 14,
+                gif: 'https://media.giphy.com/media/l0HlBO7eyXzSZkJri/giphy.gif',
+                photo: 'https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?auto=format&fit=crop&w=900&q=80',
+                phases: [
+                    { label: 'Замах тазом', hint: 'Отведите таз назад с прямой спиной, гиря проходит высоко между бёдер.' },
+                    { label: 'Выпрямление', hint: 'На чётком выдохе выпрямите таз, выводя гирю до уровня груди.' },
+                    { label: 'Контроль пульса', hint: 'Ровный контролируемый ритм без взрывного рывка в потолок пульса.' }
+                ],
+                steps: [
+                    'Возьмите гирю 8 кг или 16 кг двумя руками, плечи опущены.',
+                    'Отведите таз назад и на выдохе выпрямитесь за счёт ягодиц.',
+                    'Держите ровное дыхание на каждом повторении.'
+                ],
+                mistakes: 'Не приседайте вместо наклона таза и не поднимайте гирю руками выше плеч.'
+            },
+            {
+                id: 'farmers_walk',
+                name: '«Прогулка фермера» с гирей 16 кг (левая / правая рука)',
+                muscle: 'Кор, стабилизаторы спины, хват и ягодицы',
+                equipment: 'dumbbells',
+                isTimed: true,
+                baseSeconds: 35,
+                gif: 'https://media.giphy.com/media/13CoXDiaCcCoyk/giphy.gif',
+                photo: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=900&q=80',
+                phases: [
+                    { label: 'Подъём и осанка', hint: 'Возьмите гирю 16 кг в одну руку, расправьте плечи, кисть ровная.' },
+                    { label: 'Спокойный шаг', hint: 'Идите ровным шагом, не наклоняясь в сторону гири.' },
+                    { label: 'Смена руки', hint: 'После подхода переложите гирю в другую руку.' }
+                ],
+                steps: [
+                    'Удерживайте гирю 16 кг сбоку в одной руке, макушка тянется вверх.',
+                    'Идите спокойным контролируемым шагом 30–45 секунд, дышите ровно.',
+                    'Повторите на вторую руку.'
+                ],
+                mistakes: 'Не перекашивайте корпус в сторону груза и не задерживайте дыхание.'
+            },
+            {
+                id: 'calf_raise_single',
+                name: 'Подъём на носки стоя с опорой (гантель 10 кг / гиря 16 кг)',
+                muscle: 'Икроножные мышцы и голеностоп',
+                equipment: 'bodyweight',
+                isTimed: false,
+                baseReps: 14,
+                gif: 'https://media.giphy.com/media/3o7TKVUn7iM8FMEU24/giphy.gif',
+                photo: 'https://images.unsplash.com/photo-1434682881908-b43d0467b798?auto=format&fit=crop&w=900&q=80',
+                phases: [
+                    { label: 'Опора', hint: 'Лёгкая опора свободной рукой о стену/стул, снаряд в другой руке.' },
+                    { label: 'Подъём и пауза', hint: 'На выдохе поднимитесь высоко на носки и задержитесь на 2 сек.' },
+                    { label: 'Плавный спуск', hint: 'Опустите пятки вниз без пружинящего отскока.' }
+                ],
+                steps: [
+                    'Возьмите гантель 10 кг в одну руку, другой придерживайтесь за опору.',
+                    'Поднимитесь на носки в темпе 2-2-1.',
+                    'Плавно опуститесь вниз.'
+                ],
+                mistakes: 'Не торопитесь в нижней точке — делайте паузу наверху.'
+            }
+        ];
+
+        const EXTRA_VARIATIONS = [
+            { suffix: 'в темпе 3-1-1 с контролем дыхания', factorReps: 1.0, factorSec: 1.0, extraStep: 'Опускание 3 сек, пауза 1 сек, выдох на усилии.' },
+            { suffix: 'с паузой 2 сек в пиковой точке (темп 3-2-1)', factorReps: 0.9, factorSec: 1.1, extraStep: 'Сделайте чёткую 2-секундную паузу без инерции.' },
+            { suffix: 'с медленным негативом 4 сек (Макроцикл II)', factorReps: 0.85, factorSec: 1.15, extraStep: 'Контролируйте фазу опускания ровно 4 секунды.' },
+            { suffix: 'односторонний акцент и баланс', factorReps: 0.9, factorSec: 1.0, extraStep: 'Сфокусируйтесь на симметрии правой и левой стороны.' },
+            { suffix: 'в формате лестницы повторений (8-10-12)', factorReps: 1.0, factorSec: 1.0, extraStep: 'Меняйте количество повторений по ступеням от подхода к подходу.' },
+            { suffix: 'в формате суперпары без лишнего простоя', factorReps: 1.0, factorSec: 1.0, extraStep: 'Переходите ко второму движению пары сразу после выдоха.' },
+            { suffix: 'с нейтральным положением запястий', factorReps: 1.0, factorSec: 1.0, extraStep: 'Следите, чтобы кисть не заламывалась назад.' },
+            { suffix: 'силовой акцент (RIR 1–2)', factorReps: 1.05, factorSec: 1.1, extraStep: 'Оставьте 1–2 чистых повторения в запасе до отказа.' }
+        ];
+
+        const EXTRA_MUSCLES = [
+            'Ноги и ягодицы',
+            'Спина и осанка',
+            'Грудь и плечи',
+            'Пресс и глубокий кор',
+            'Руки и хват',
+            'Задняя линия и баланс'
+        ];
+
+        function buildExercisesDatabase() {
+            const list = [];
+            EXERCISE_TEMPLATES.forEach((tpl, idx) => {
+                list.push({
+                    ...tpl,
+                    num: idx + 1,
+                    accentColor: ['#3D6E64', '#4E8268', '#3B6875', '#52796F', '#355E56', '#4A7C72'][idx % 6]
+                });
+            });
+
+            const equipments = ['bodyweight', 'dumbbells', 'gym'];
+            let counter = list.length + 1;
+            let tplIdx = 0;
+            let varIdx = 0;
+
+            while (list.length < 150) {
+                const base = EXERCISE_TEMPLATES[tplIdx % EXERCISE_TEMPLATES.length];
+                const variant = EXTRA_VARIATIONS[varIdx % EXTRA_VARIATIONS.length];
+                const eq = equipments[(counter + tplIdx) % equipments.length];
+                const muscle = counter % 3 === 0 ? EXTRA_MUSCLES[counter % EXTRA_MUSCLES.length] : base.muscle;
+
+                const isTimed = base.isTimed;
+                const baseReps = Math.max(8, Math.round((base.baseReps || 11) * variant.factorReps));
+                const baseSeconds = Math.max(20, Math.round((base.baseSeconds || 30) * variant.factorSec));
+
+                list.push({
+                    id: `ex_${counter}`,
+                    num: counter,
+                    name: `${base.name} — ${variant.suffix}`,
+                    muscle,
+                    equipment: eq,
+                    isTimed,
+                    baseReps,
+                    baseSeconds,
+                    gif: base.gif,
+                    photo: base.photo,
+                    phases: [
+                        base.phases[0],
+                        { label: 'Рабочая фаза', hint: `${base.phases[1].hint} ${variant.extraStep}` },
+                        base.phases[2]
+                    ],
+                    steps: [
+                        ...base.steps,
+                        variant.extraStep
+                    ],
+                    mistakes: base.mistakes,
+                    accentColor: ['#3D6E64', '#4E8268', '#3B6875', '#52796F', '#355E56', '#4A7C72'][counter % 6]
+                });
+
+                counter += 1;
+                tplIdx += 1;
+                if (tplIdx % EXERCISE_TEMPLATES.length === 0) {
+                    varIdx += 1;
+                }
+            }
+
+            return list;
+        }
+
+        const EXERCISES_DB = buildExercisesDatabase();
+
+        // Персональная сетка дней для Сергея (Медвежонка) и Ани (Кисуни) по блокам
+        const SERGEY_TEMPLATES = {
+            block1_day1: [
+                { id: 'rdl_barbell', label: 'Румынская тяга (штанга 20 кг)', sets: 3, target: '10–12', tempo: '3-1-1', rest: 90, rir: 'RIR 3', sec: 45 },
+                { id: 'floor_press_db', label: 'Жим гантелей лёжа на полу (2×10 кг)', sets: 3, target: '10–12', tempo: '3-1-1', rest: 75, rir: 'RIR 3', sec: 45 },
+                { id: 'bent_over_row_bb', label: 'Тяга штанги в наклоне (20 кг)', sets: 3, target: '10–12', tempo: '2-1-1', rest: 75, rir: 'RIR 3', sec: 40 },
+                { id: 'goblet_squat', label: 'Кубковые приседания (гантель 10 кг)', sets: 3, target: '10–12', tempo: '3-1-1', rest: 75, rir: 'RIR 3', sec: 45 },
+                { id: 'dead_bug', label: '«Мёртвый жук» (коврик)', sets: 3, target: '8–10/стор.', tempo: '2-1-2', rest: 45, rir: 'Контроль', sec: 45 }
+            ],
+            block1_day2: [
+                { id: 'ohp_seated', label: 'Жим гантелей сидя (2×10 кг)', sets: 3, target: '8–12', tempo: '2-1-1', rest: 75, rir: 'RIR 3', sec: 40 },
+                { id: 'bent_over_row_bb', label: 'Тяга одной гантели в наклоне (10 кг)', sets: 3, target: '10–12/руку', tempo: '2-1-1', rest: 60, rir: 'RIR 2–3', sec: 45 },
+                { id: 'reverse_lunge', label: 'Выпады назад на месте (2×10 / 1×10 кг)', sets: 3, target: '8–10/ногу', tempo: '3-0-1', rest: 75, rir: 'RIR 3', sec: 50 },
+                { id: 'calf_raise_single', label: 'Подъём на носки стоя с опорой (10 кг)', sets: 3, target: '12–15', tempo: '2-2-1', rest: 45, rir: 'RIR 2–3', sec: 45 },
+                { id: 'plank_forearm', label: 'Планка на предплечьях (ровное дыхание)', sets: 3, target: '25–40 сек', tempo: 'Статика', rest: 60, rir: 'Без задержки', sec: 35 }
+            ],
+            block1_day3: [
+                { id: 'rdl_barbell', label: 'Румынская тяга (штанга 20 кг)', sets: 4, target: '10–12', tempo: '3-1-1', rest: 90, rir: 'RIR 2–3', sec: 45 },
+                { id: 'floor_press_db', label: 'Жим гантелей лёжа на полу (2×10 кг)', sets: 4, target: '10–12', tempo: '3-1-1', rest: 75, rir: 'RIR 2–3', sec: 45 },
+                { id: 'bent_over_row_bb', label: 'Тяга штанги в наклоне (20 кг)', sets: 4, target: '10–12', tempo: '2-1-1', rest: 75, rir: 'RIR 2–3', sec: 40 },
+                { id: 'goblet_squat', label: 'Приседания у груди (гантель 10 кг)', sets: 3, target: '10–12', tempo: '3-0-1', rest: 75, rir: 'RIR 2–3', sec: 45 },
+                { id: 'glute_bridge', label: 'Ягодичный мост на полу (гантель 10 кг)', sets: 3, target: '12–15', tempo: '2-2-1', rest: 60, rir: 'RIR 2', sec: 45 }
+            ],
+            kb_dayA: [
+                { id: 'goblet_squat', label: 'Приседания (гиря 16 кг у груди / штанга 20 кг)', sets: 4, target: '8–12', tempo: '3-1-1', rest: 90, rir: 'RIR 2', sec: 45 },
+                { id: 'rdl_barbell', label: 'Румынская тяга (гиря 16 кг / штанга 20 кг)', sets: 4, target: '10–12', tempo: '3-1-1', rest: 90, rir: 'RIR 2', sec: 45 },
+                { id: 'bent_over_row_bb', label: 'Тяга гири одной рукой в наклоне (16 кг)', sets: 3, target: '8–12/руку', tempo: '2-1-1', rest: 60, rir: 'RIR 2', sec: 45 },
+                { id: 'floor_press_db', label: 'Поочерёдный жим гантелей лёжа (2×10 кг)', sets: 4, target: '8–10/руку', tempo: '3-1-1', rest: 75, rir: 'RIR 2', sec: 45 },
+                { id: 'dead_bug', label: 'Боковая планка или «мёртвый жук»', sets: 3, target: '25–40с / 10 повт.', tempo: '2-1-2', rest: 45, rir: 'Контроль', sec: 35 }
+            ],
+            kb_dayB: [
+                { id: 'ohp_seated', label: 'Жим стоя/сидя (гиря 8 кг / гантели 10 кг)', sets: 4, target: '8–12', tempo: '2-1-1', rest: 75, rir: 'RIR 2', sec: 40 },
+                { id: 'bent_over_row_bb', label: 'Тяга штанги в наклоне (нейтр./обр. хват)', sets: 4, target: '10–12', tempo: '2-2-1', rest: 75, rir: 'RIR 2', sec: 45 },
+                { id: 'reverse_lunge', label: 'Болгарские сплит-приседания / выпады (8–10 кг)', sets: 3, target: '8–12/ногу', tempo: '3-0-1', rest: 75, rir: 'RIR 2', sec: 50 },
+                { id: 'kb_swing', label: 'Махи гирей (свинг 8 кг → 16 кг, ровный темп)', sets: 3, target: '12–15', tempo: 'Ровный', rest: 75, rir: 'RIR 2–3', sec: 40 },
+                { id: 'farmers_walk', label: '«Прогулка фермера» с гирей 16 кг (левая/правая)', sets: 3, target: '30–45 сек', tempo: 'Шаг', rest: 60, rir: 'Осанка', sec: 40 }
+            ]
+        };
+
+        const ANYA_TEMPLATES = {
+            block1_day1: [
+                { id: 'goblet_squat', label: 'Приседания (свой вес / гантель 10 кг)', sets: 3, target: '10–12', tempo: '3-0-1', rest: 50, rir: 'RIR 3', sec: 40 },
+                { id: 'bent_over_row_bb', label: 'Тяга гантели 10 кг по очереди / штанги 20 кг', sets: 3, target: '10–12', tempo: '2-1-1', rest: 50, rir: 'RIR 3', sec: 40 },
+                { id: 'glute_bridge', label: 'Ягодичный мост на полу (пауза, опц. 10 кг)', sets: 3, target: '12–15', tempo: '2-2-1', rest: 45, rir: 'RIR 2–3', sec: 40 },
+                { id: 'plank_forearm', label: 'Планка на коленях или предплечьях', sets: 3, target: '20–30 сек', tempo: 'Статика', rest: 45, rir: 'Ровно', sec: 25 }
+            ],
+            block1_day2: [
+                { id: 'floor_press_db', label: 'Жим гантелей лёжа на полу (2×10 / 1×10 кг)', sets: 3, target: '10–12', tempo: '2-1-1', rest: 50, rir: 'RIR 3', sec: 40 },
+                { id: 'reverse_lunge', label: 'Шаги назад / лёгкие выпады (с опорой)', sets: 3, target: '8–10/ногу', tempo: '2-0-1', rest: 60, rir: 'RIR 3', sec: 45 },
+                { id: 'ohp_seated', label: 'Жим гантели 10 кг над головой сидя/стоя', sets: 3, target: '8–12', tempo: '2-1-1', rest: 50, rir: 'RIR 3', sec: 35 },
+                { id: 'dead_bug', label: '«Мёртвый жук» или скручивания на полу', sets: 3, target: '8–10/стор.', tempo: '2-1-2', rest: 45, rir: 'Контроль', sec: 40 }
+            ],
+            block1_day3: [
+                { id: 'rdl_barbell', label: 'Румынская тяга с гантелью 10 кг / штангой 20 кг', sets: 3, target: '10–12', tempo: '3-1-1', rest: 60, rir: 'RIR 3', sec: 40 },
+                { id: 'floor_press_db', label: 'Отжимания от стены/дивана или с колен', sets: 3, target: '8–12', tempo: '2-1-1', rest: 50, rir: 'RIR 3', sec: 35 },
+                { id: 'bent_over_row_bb', label: 'Тяга гантели 10 кг к поясу на сторону', sets: 3, target: '10–12/стор.', tempo: '2-1-1', rest: 45, rir: 'RIR 2–3', sec: 40 },
+                { id: 'glute_bridge', label: 'Ягодичный мост с удержанием 2 сек вверху', sets: 3, target: '10–12', tempo: '2-2-1', rest: 45, rir: 'RIR 2', sec: 40 }
+            ],
+            kb_day1: [
+                { id: 'goblet_squat', label: 'Приседания / румынская тяга с гирей 8 кг (→16 кг)', sets: 4, target: '10–12', tempo: '3-1-1', rest: 60, rir: 'RIR 2', sec: 40 },
+                { id: 'bent_over_row_bb', label: 'Тяга гантели / штанги к поясу', sets: 3, target: '10–12', tempo: '2-1-1', rest: 60, rir: 'RIR 2', sec: 40 },
+                { id: 'glute_bridge', label: 'Ягодичный мост с утяжелением (8 / 10 / 16 кг)', sets: 3, target: '12–15', tempo: '2-2-1', rest: 50, rir: 'RIR 2', sec: 40 },
+                { id: 'plank_forearm', label: 'Боковая планка или планка на предплечьях', sets: 3, target: '20–35 сек', tempo: 'Статика', rest: 45, rir: 'Ровно', sec: 30 }
+            ],
+            kb_day2: [
+                { id: 'floor_press_db', label: 'Жим гантелей или гири 8 кг лёжа/стоя', sets: 3, target: '10–12', tempo: '2-1-1', rest: 60, rir: 'RIR 2', sec: 40 },
+                { id: 'reverse_lunge', label: 'Выпады назад / приседания «сумо» (гиря 8 кг)', sets: 3, target: '8–12', tempo: '3-0-1', rest: 60, rir: 'RIR 2', sec: 45 },
+                { id: 'bent_over_row_bb', label: 'Тяга к поясу (10 кг / 16 кг по готовности)', sets: 3, target: '10–12', tempo: '2-1-1', rest: 60, rir: 'RIR 2', sec: 40 },
+                { id: 'kb_swing', label: 'Финишный мягкий интервал 5 мин (30с бодро / 30с ровно)', sets: 4, target: '30с / 30с', tempo: 'Мягкий', rest: 30, rir: 'Без надрыва', sec: 30 }
+            ]
+        };
+
+        // =====================================================================
+        // 3. СОСТОЯНИЕ ПРИЛОЖЕНИЯ (ТОЛЬКО МЕДВЕЖОНОК / СЕРГЕЙ И КИСУНЯ / АНЯ)
+        // =====================================================================
+
+        function getTodayIsoDate() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function createProfileState(profileKey) {
+            const isBear = profileKey === 'bear';
+            if (isBear) {
+                return {
+                    profileKey: 'bear',
+                    petName: 'Медвежонок',
+                    realName: 'Сергей',
+                    displayName: 'Медвежонок (Сергей)',
+                    gender: 'male',
+                    age: 25,
+                    height: 186,
+                    startWeight: 101.6,
+                    weight: 101.6,
+                    goalWeight: 83.0,
+                    goalFatPct: 18,
+                    scheduleText: '3 раза в неделю (Пн / Ср / Пт), вечер, до 60 мин (разминка 6 мин + заминка/ходьба 12–15 мин)',
+                    equipmentText: 'Разборные гантели 2×10 кг (штанга 20 кг), коврик; с 5-й недели — гири 8 кг и 16 кг',
+                    stepsTargetText: 'Будни: 12 000–13 000 шагов · Выходные: 8 000–10 000 шагов',
+                    sleepTargetText: 'Отбой ближе к 23:00–23:30',
+                    safetyRules: [
+                        'Артериальная гипертензия 1 степени: строгий запрет на задержку дыхания и натуживание — всегда выдох на усилии.',
+                        'Избегать взрывного кардио «в потолок пульса» в первые месяцы.',
+                        'Прошлые травмы кистей: нейтральное положение запястья без залома назад; при дискомфорте — нейтральный/обратный хват или упоры.'
+                    ],
+                    daysPerWeek: 3,
+                    currentWeek: 1,
+                    readinessEnergy: 'normal',
+                    annaFormat: 'standard',
+                    rotationSeed: 0,
+                    completedWorkouts: 0,
+                    streakDays: 0,
+                    quoteIndex: 0,
+                    daySwaps: {},
+                    weightLogs: [{ date: getTodayIsoDate(), weight: 101.6, note: 'Старт программы' }],
+                    waterTracker: {
+                        date: getTodayIsoDate(),
+                        consumedMl: 0,
+                        goalMl: 3300
+                    },
+                    reminder: {
+                        enabled: true,
+                        time: '19:30',
+                        days: [1, 3, 5],
+                        lastNotifiedDate: ''
+                    }
+                };
+            }
+
+            return {
+                profileKey: 'kitty',
+                petName: 'Кисуня',
+                realName: 'Аня',
+                displayName: 'Кисуня (Аня)',
+                gender: 'female',
+                age: 24,
+                height: 167,
+                startWeight: 89.4,
+                weight: 89.4,
+                goalWeight: 70.0,
+                goalFatPct: null,
+                scheduleText: '3 раза в неделю (Пн / Ср / Пт), вечер, ровно 30 мин (разминка 3–4 мин + заминка 3–4 мин)',
+                equipmentText: 'Разборные гантели 2×10 кг (штанга 20 кг), коврик; с 5-й недели — гири 8 кг и 16 кг',
+                stepsTargetText: 'Старт: 7 000–7 500 шагов/день → далее рост к 8 500–10 000/день',
+                sleepTargetText: 'Отбой 22:00–23:00, подъём 6:30',
+                safetyRules: [
+                    'Травм нет; стартовая выносливость невысокая, работа сидячая — наращиваем объём мягко.',
+                    'Стресс чуть выше среднего: в тяжёлые по стрессу дни снижаем интенсивность («День стресса»), чтобы не выгорать.',
+                    'Ровный тайминг 30 минут: 0–4 мин разминка, 4–26 мин основной блок, 26–30 мин заминка.'
+                ],
+                daysPerWeek: 3,
+                currentWeek: 1,
+                readinessEnergy: 'normal',
+                annaFormat: 'standard',
+                rotationSeed: 0,
+                completedWorkouts: 0,
+                streakDays: 0,
+                quoteIndex: 0,
+                daySwaps: {},
+                weightLogs: [{ date: getTodayIsoDate(), weight: 89.4, note: 'Старт программы' }],
+                waterTracker: {
+                    date: getTodayIsoDate(),
+                    consumedMl: 0,
+                    goalMl: 2900
+                },
+                reminder: {
+                    enabled: true,
+                    time: '19:00',
+                    days: [1, 3, 5],
+                    lastNotifiedDate: ''
+                }
+            };
+        }
+
+        function createInitialRootState() {
+            return {
+                theme: 'light',
+                soundEnabled: true,
+                lockedProfileKey: null,
+                activeProfileKey: 'bear',
+                profiles: {
+                    bear: createProfileState('bear'),
+                    kitty: createProfileState('kitty')
+                }
+            };
+        }
+
+        function loadRootState() {
+            try {
+                const raw = localStorage.getItem(ROOT_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    const base = createInitialRootState();
+                    return {
+                        ...base,
+                        ...parsed,
+                        profiles: {
+                            bear: { ...base.profiles.bear, ...(parsed.profiles?.bear || {}) },
+                            kitty: { ...base.profiles.kitty, ...(parsed.profiles?.kitty || {}) }
+                        }
+                    };
+                }
+            } catch (e) {
+                console.warn('Ошибка чтения хранилища:', e);
+            }
+            return createInitialRootState();
+        }
+
+        let rootState = loadRootState();
+        let appState = rootState.profiles[rootState.activeProfileKey] || rootState.profiles.bear;
+        let activeTab = 'workout';
+        let selectedDaySlot = 1;
+        let libraryEquipmentFilter = 'all';
+        let librarySearchQuery = '';
+        let openExerciseId = null;
+
+        function saveRootState() {
+            rootState.profiles[rootState.activeProfileKey] = appState;
+            try {
+                localStorage.setItem(ROOT_STORAGE_KEY, JSON.stringify(rootState));
+            } catch (e) {
+                console.warn('Ошибка сохранения:', e);
+            }
+        }
+
+        // =====================================================================
+        // 4. ЛОГИКА 52 НЕДЕЛЬ, РОТАЦИИ БЛОКОВ, КБЖУ И WATER TRACKER
+        // =====================================================================
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const styles = {
+                success: 'bg-[#263B36] dark:bg-[#EBF2F0] text-[#DDF0EA] dark:text-[#1A2925]',
+                danger: 'bg-[#B8544F] text-white',
+                info: 'bg-[#356159] text-white'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `${styles[type] || styles.success} px-4 py-2.5 rounded-2xl shadow-lg text-xs font-extrabold text-center animate-fade pointer-events-auto`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => toast.remove(), 260);
+            }, 2500);
+        }
+
+        function playCoachBeep(type = 'tick') {
+            if (!rootState.soundEnabled) return;
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                if (type === 'tick') {
+                    osc.frequency.value = 660;
+                    gain.gain.value = 0.04;
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.07);
+                } else if (type === 'switch') {
+                    osc.frequency.value = 880;
+                    gain.gain.value = 0.06;
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.14);
+                } else {
+                    osc.frequency.value = 523.25;
+                    gain.gain.value = 0.07;
+                    osc.start();
+                    osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.12);
+                    osc.stop(ctx.currentTime + 0.28);
+                }
+            } catch (_) {}
+        }
+
+        function getMacroAndBlockInfo(weekNum) {
+            const w = Math.max(1, Math.min(52, Number(weekNum) || 1));
+            const isBear = appState.profileKey === 'bear';
+            const macro = MACROCYCLES_META.find(m => w >= m.weeks[0] && w <= m.weeks[1]) || MACROCYCLES_META[0];
+            const blockObj = BLOCKS_12_META.find(b => w >= b.weeks[0] && w <= b.weeks[1]) || BLOCKS_12_META[0];
+            const isDeload = [8, 16, 24, 32, 48].includes(w);
+            const isMeasureWeek = [12, 24, 36, 52].includes(w);
+
+            return {
+                week: w,
+                macro,
+                macroTitle: isBear ? macro.bearTitle : macro.kittyTitle,
+                macroKcalNote: isBear ? macro.bearKcal : macro.kittyKcal,
+                blockObj,
+                blockTitle: isBear ? blockObj.bear : blockObj.kitty,
+                isDeload,
+                isMeasureWeek
+            };
+        }
+
+        function calculateNutritionTargets() {
+            const isBear = appState.profileKey === 'bear';
+            const w = Math.max(1, Math.min(52, Number(appState.currentWeek) || 1));
+            const currentWeight = Number(appState.weight) || (isBear ? 101.6 : 89.4);
+            const startWeight = isBear ? 101.6 : 89.4;
+            const weightDelta = Math.max(0, startWeight - currentWeight);
+
+            if (isBear) {
+                let kcal = Math.round(2350 - weightDelta * 12);
+                if (w >= 33 && w <= 36) kcal = 2400 + (w - 32) * 125;
+                else if (w >= 37) kcal = 2850;
+                kcal = Math.max(2050, kcal);
+
+                const proteinG = 155;
+                const fatG = w >= 37 ? 85 : 72;
+                const carbsG = Math.max(140, Math.round((kcal - proteinG * 4 - fatG * 9) / 4));
+                const waterLiters = Math.max(2.6, Math.round(currentWeight * 0.032 * 10) / 10);
+                return { targetKcal: kcal, proteinG, fatG, carbsG, waterLiters };
+            }
+
+            let kcal = Math.round(1720 - weightDelta * 10);
+            if (w >= 33 && w <= 36) kcal = 1800 + (w - 32) * 80;
+            else if (w >= 37) kcal = 2150;
+            kcal = Math.max(1550, kcal);
+
+            const proteinG = 125;
+            const fatG = w >= 37 ? 65 : 56;
+            const carbsG = Math.max(110, Math.round((kcal - proteinG * 4 - fatG * 9) / 4));
+            const waterLiters = Math.max(2.2, Math.round(currentWeight * 0.032 * 10) / 10);
+            return { targetKcal: kcal, proteinG, fatG, carbsG, waterLiters };
+        }
+
+        function ensureDailyTrackers() {
+            const today = getTodayIsoDate();
+            const macros = calculateNutritionTargets();
+            const goalMl = Math.max(1800, Math.round(Number(macros.waterLiters || 2.5) * 1000));
+
+            if (!appState.waterTracker || appState.waterTracker.date !== today) {
+                appState.waterTracker = { date: today, consumedMl: 0, goalMl };
+            } else {
+                appState.waterTracker.goalMl = goalMl;
+            }
+        }
+
+        function addWater(ml) {
+            ensureDailyTrackers();
+            const amount = Number(ml) || 0;
+            appState.waterTracker.consumedMl = Math.max(0, (Number(appState.waterTracker.consumedMl) || 0) + amount);
+            saveRootState();
+            renderActiveTab();
+            if (amount > 0) {
+                showToast(`+${amount} мл воды (${appState.waterTracker.consumedMl} / ${appState.waterTracker.goalMl} мл)`);
+            }
+        }
+
+        function resetWaterToday() {
+            ensureDailyTrackers();
+            appState.waterTracker.consumedMl = 0;
+            saveRootState();
+            renderActiveTab();
+            showToast('Счётчик воды за сегодня обнулён', 'info');
+        }
+
+        function getWorkoutForWeekAndDay(weekNum, daySlot = 1) {
+            const w = Math.max(1, Math.min(52, Number(weekNum) || 1));
+            const info = getMacroAndBlockInfo(w);
+            const isBear = appState.profileKey === 'bear';
+            const isStressOrTired = appState.readinessEnergy === 'tired';
+            const isEnergetic = appState.readinessEnergy === 'energetic';
+
+            let rawList = [];
+            let sessionTypeLabel = '';
+
+            if (isBear) {
+                if (w <= 4) {
+                    sessionTypeLabel = `День ${daySlot} · Full-body база (без гирь)`;
+                    rawList = daySlot === 1 ? SERGEY_TEMPLATES.block1_day1 : daySlot === 2 ? SERGEY_TEMPLATES.block1_day2 : SERGEY_TEMPLATES.block1_day3;
+                } else {
+                    const isEvenBlockWeek = w % 2 === 0;
+                    const isDayA = isEvenBlockWeek ? (daySlot === 2) : (daySlot === 1 || daySlot === 3);
+                    sessionTypeLabel = isDayA ? `День ${daySlot} · Схема А (Присед / Тяга / Жим лёжа)` : `День ${daySlot} · Схема Б (Жим стоя / Свинг / Фермер)`;
+                    rawList = isDayA ? SERGEY_TEMPLATES.kb_dayA : SERGEY_TEMPLATES.kb_dayB;
+                }
+            } else {
+                if (w <= 4) {
+                    sessionTypeLabel = `День ${daySlot} · 30 мин (Разминка 4м + Блок 22м + Заминка 4м)`;
+                    rawList = daySlot === 1 ? ANYA_TEMPLATES.block1_day1 : daySlot === 2 ? ANYA_TEMPLATES.block1_day2 : ANYA_TEMPLATES.block1_day3;
+                } else {
+                    const isDay1 = daySlot === 1 || daySlot === 3;
+                    sessionTypeLabel = isDay1 ? `День ${daySlot} · Схема 1 (Ягодицы, спина, кор · 30 мин)` : `День ${daySlot} · Схема 2 (Верх, ноги + интервал · 30 мин)`;
+                    rawList = isDay1 ? ANYA_TEMPLATES.kb_day1 : ANYA_TEMPLATES.kb_day2;
+                }
+            }
+
+            const blockNum = info.blockObj.block;
+            const rotSeed = Number(appState.rotationSeed) || 0;
+
+            const items = rawList.map((tpl, idx) => {
+                const swapKey = `${w}_${daySlot}_${idx}`;
+                const manualSwapId = appState.daySwaps?.[swapKey];
+
+                let baseEx = EXERCISES_DB.find(e => e.id === tpl.id) || EXERCISES_DB[0];
+                let customLabel = tpl.label;
+
+                if (manualSwapId) {
+                    const found = EXERCISES_DB.find(e => e.id === manualSwapId);
+                    if (found) {
+                        baseEx = found;
+                        customLabel = found.name;
+                    }
+                } else if ((blockNum > 1 || rotSeed > 0) && idx % 2 === 0) {
+                    const sameMusclePool = EXERCISES_DB.filter(e => e.muscle === baseEx.muscle);
+                    if (sameMusclePool.length > 1) {
+                        const rotatedEx = sameMusclePool[(blockNum + rotSeed + idx) % sameMusclePool.length];
+                        baseEx = rotatedEx;
+                        if (rotSeed > 0) customLabel = rotatedEx.name;
+                    }
+                }
+
+                let sets = tpl.sets;
+                let tempo = tpl.tempo;
+                let rir = tpl.rir;
+                let rest = tpl.rest;
+
+                if (w >= 13 && w <= 16 && isBear) {
+                    tempo = tempo === '3-1-1' ? '4-1-1 (негатив 4с)' : tempo;
+                    if (idx >= 2) rest = Math.max(45, rest - 15);
+                }
+                if (w >= 37) {
+                    sets = Math.min(4, sets + 1);
+                    rir = 'RIR 1–2';
+                }
+
+                if (info.isDeload) {
+                    sets = Math.max(2, Math.round(sets * 0.65));
+                    rir = 'RIR 4 (разгрузка)';
+                } else if (isStressOrTired) {
+                    sets = Math.max(2, sets - 1);
+                    rir = isBear ? 'RIR 3–4 (щадяще)' : 'День стресса: мягкий темп';
+                } else if (isEnergetic && w < 37) {
+                    rir = 'RIR 1–2';
+                }
+
+                let targetText = tpl.target;
+                if (!isBear) {
+                    if (appState.annaFormat === 'ladder') targetText = 'Лестница 8-10-12';
+                    else if (appState.annaFormat === 'superset') targetText = `${tpl.target} (Суперпара ${idx < 2 ? 'A' : 'B'})`;
+                    else if (appState.annaFormat === 'interval5' && idx === rawList.length - 1) targetText = '5 циклов: 30с бодро / 30с ровно';
+                }
+
+                return {
+                    exercise: baseEx,
+                    displayTitle: customLabel,
+                    sets,
+                    targetText,
+                    tempo,
+                    rest,
+                    rir,
+                    workSeconds: tpl.sec || 40
+                };
+            });
+
+            return {
+                week: w,
+                daySlot,
+                info,
+                sessionTypeLabel,
+                isDeload: info.isDeload,
+                items
+            };
+        }
+
+        function rotateBlockVariations() {
+            appState.rotationSeed = (Number(appState.rotationSeed) || 0) + 1;
+            appState.daySwaps = {};
+            saveRootState();
+            renderActiveTab();
+            showToast('Вариации упражнений обновлены с сохранением паттернов движения!');
+        }
+
+        function swapWorkoutExercise(itemIndex) {
+            const workout = getWorkoutForWeekAndDay(appState.currentWeek, selectedDaySlot);
+            const currentItem = workout.items[itemIndex];
+            if (!currentItem) return;
+
+            const pool = EXERCISES_DB.filter(ex => ex.id !== currentItem.exercise.id && ex.muscle === currentItem.exercise.muscle);
+            const fallbackPool = pool.length > 0 ? pool : EXERCISES_DB.filter(ex => ex.id !== currentItem.exercise.id);
+            const nextEx = fallbackPool[(appState.currentWeek + selectedDaySlot + itemIndex + Math.floor(Math.random() * fallbackPool.length)) % fallbackPool.length];
+
+            if (!appState.daySwaps) appState.daySwaps = {};
+            appState.daySwaps[`${appState.currentWeek}_${selectedDaySlot}_${itemIndex}`] = nextEx.id;
+            saveRootState();
+            renderActiveTab();
+            showToast(`Заменено на аналог: ${nextEx.name}`);
+        }
+
+        // =====================================================================
+        // 5. НАПОМИНАНИЯ О ТРЕНИРОВКАХ
+        // =====================================================================
+
+        function triggerCoachReminder(title, body) {
+            const banner = document.getElementById('coach-reminder-banner');
+            const bTitle = document.getElementById('coach-banner-title');
+            const bText = document.getElementById('coach-banner-text');
+            if (banner && bTitle && bText) {
+                bTitle.textContent = title;
+                bText.textContent = body;
+                banner.classList.remove('hidden');
+                lucide.createIcons();
+            }
+
+            if ('Notification' in window && Notification.permission === 'granted') {
+                try {
+                    new Notification(title, { body, tag: 'medki-fit-reminder' });
+                } catch (_) {}
+            }
+        }
+
+        function dismissCoachBanner() {
+            const banner = document.getElementById('coach-reminder-banner');
+            if (banner) banner.classList.add('hidden');
+        }
+
+        async function requestCoachNotificationPermission() {
+            if (!('Notification' in window)) {
+                showToast('Уведомления отображаются внутри баннера MedKi Fit', 'info');
+                return;
+            }
+            try {
+                const perm = await Notification.requestPermission();
+                if (perm === 'granted') {
+                    showToast('Системные уведомления тренера включены!');
+                    triggerCoachReminder(
+                        `MedKi Fit · ${appState.displayName}`,
+                        `Напоминания активны на ${appState.reminder?.time || '19:30'}. Выдох на усилии!`
+                    );
+                } else {
+                    showToast('Можешь включить уведомления в настройках браузера', 'info');
+                }
+            } catch (_) {
+                showToast('Напоминания активны в приложении', 'info');
+            }
+            renderActiveTab();
+        }
+
+        function sendMotivationalNotification(force = false) {
+            const isKitty = appState.profileKey === 'kitty';
+            const pool = isKitty ? KITTY_LOVE_AND_MOTIVATION_NOTIFICATIONS : BEAR_MOTIVATION_NOTIFICATIONS;
+            const pick = pool[Math.floor(Math.random() * pool.length)];
+
+            if (!force && appState.reminder && appState.reminder.enabled === false) {
+                return;
+            }
+
+            triggerCoachReminder(pick.title, pick.body);
+            if (force) {
+                showToast(isKitty ? 'Отправлено тёплое напоминание для Кисуни' : 'Отправлено мотивирующее уведомление');
+            }
+        }
+
+        function checkCoachReminderSchedule(forceTest = false) {
+            const rem = appState.reminder || { enabled: true, time: '19:30', days: [1, 3, 5], lastNotifiedDate: '' };
+            if (forceTest) {
+                if (appState.profileKey === 'kitty') {
+                    sendMotivationalNotification(true);
+                    return;
+                }
+                const safetyNote = 'Помни про ровный выдох на усилии и нейтральные запястья!';
+                triggerCoachReminder(
+                    `MedKi Fit · ${appState.displayName} (${rem.time})`,
+                    safetyNote
+                );
+                showToast('Тестовое напоминание отправлено');
+                return;
+            }
+
+            if (!rem.enabled) return;
+            const now = new Date();
+            const todayStr = getTodayIsoDate();
+            const dayOfWeek = now.getDay();
+            const activeDays = Array.isArray(rem.days) ? rem.days : [1, 3, 5];
+            if (!activeDays.includes(dayOfWeek)) return;
+            if (rem.lastNotifiedDate === todayStr) return;
+
+            const [targetH, targetM] = String(rem.time || '19:30').split(':').map(Number);
+            const nowMinutes = now.getHours() * 60 + now.getMinutes();
+            const targetMinutes = (targetH || 19) * 60 + (targetM || 30);
+
+            if (nowMinutes >= targetMinutes && nowMinutes <= targetMinutes + 15) {
+                rem.lastNotifiedDate = todayStr;
+                saveRootState();
+                triggerCoachReminder(
+                    `MedKi Fit · Время тренировки (${appState.displayName})`,
+                    `Неделя ${appState.currentWeek}/52 — нажми «Тренируемся вместе».`
+                );
+            }
+        }
+
+        function updateReminderTime(newTime) {
+            if (!appState.reminder) appState.reminder = { enabled: true, time: '19:30', days: [1, 3, 5], lastNotifiedDate: '' };
+            appState.reminder.time = newTime || '19:30';
+            appState.reminder.lastNotifiedDate = '';
+            saveRootState();
+            showToast(`Время тренировки установлено на ${appState.reminder.time}`);
+        }
+
+        function toggleReminderEnabled() {
+            if (!appState.reminder) appState.reminder = { enabled: true, time: '19:30', days: [1, 3, 5], lastNotifiedDate: '' };
+            appState.reminder.enabled = !appState.reminder.enabled;
+            saveRootState();
+            renderActiveTab();
+            showToast(appState.reminder.enabled ? 'Напоминания о тренировках включены' : 'Напоминания поставлены на паузу', 'info');
+        }
+
+        function toggleReminderDay(dayNum) {
+            if (!appState.reminder) appState.reminder = { enabled: true, time: '19:30', days: [1, 3, 5], lastNotifiedDate: '' };
+            const set = new Set(appState.reminder.days || []);
+            if (set.has(dayNum)) {
+                if (set.size > 1) set.delete(dayNum);
+            } else {
+                set.add(dayNum);
+            }
+            appState.reminder.days = Array.from(set).sort((a, b) => a - b);
+            saveRootState();
+            renderActiveTab();
+        }
+
+        // =====================================================================
+        // 6. РЕНДЕР ВКЛАДОК: «ПЛАН 52Н», «150 УПР.», «СТРАТЕГИИ», «ПРОФИЛЬ»
+        // =====================================================================
+
+        function renderQuoteCard() {
+            const idx = (appState.quoteIndex || 0) % MOTIVATIONAL_QUOTES.length;
+            const item = MOTIVATIONAL_QUOTES[idx];
+            return `
+                <section class="bg-white dark:bg-ios-darkCard rounded-[24px] p-4 shadow-sm border border-black/5 dark:border-white/10 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#3F6B61] dark:text-[#89B8AC] flex items-center gap-1.5">
+                            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                            <span>Цитата тренера</span>
+                        </span>
+                        <button onclick="nextQuote()" class="ios-press text-[11px] font-bold px-2.5 py-1 rounded-xl bg-[#4E7C71]/15 text-[#335B52] dark:text-[#9AC5BA] flex items-center gap-1">
+                            <span>Ещё цитата</span>
+                            <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                        </button>
+                    </div>
+                    <p class="text-xs font-semibold text-[#23312E] dark:text-[#E5ECE9] leading-relaxed">«${item.quote}»</p>
+                    <p class="text-[11px] text-ios-gray font-medium">${item.source}</p>
+                </section>
+            `;
+        }
+
+        function nextQuote() {
+            appState.quoteIndex = ((appState.quoteIndex || 0) + 1) % MOTIVATIONAL_QUOTES.length;
+            saveRootState();
+            renderActiveTab();
+        }
+
+        function renderWaterTrackerCard() {
+            ensureDailyTrackers();
+            const consumed = Number(appState.waterTracker.consumedMl) || 0;
+            const goal = Math.max(1500, Number(appState.waterTracker.goalMl) || 2600);
+            const pct = Math.min(100, Math.round((consumed / goal) * 100));
+
+            return `
+                <section class="bg-white dark:bg-ios-darkCard rounded-[24px] p-4 shadow-sm border border-black/5 dark:border-white/10 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-2xl bg-[#5A93A5]/15 text-[#326170] dark:text-[#98C8D6] flex items-center justify-center shrink-0">
+                                <i data-lucide="droplets" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-extrabold">Трекер воды</h3>
+                                <p class="text-[11px] text-ios-gray">${consumed} мл из ${goal} мл (${pct}%)</p>
+                            </div>
+                        </div>
+                        <button onclick="resetWaterToday()" aria-label="Сбросить воду за сегодня" class="ios-press text-[11px] font-bold text-ios-gray hover:text-ios-red px-2 py-1 rounded-lg">
+                            Сброс
+                        </button>
+                    </div>
+
+                    <div class="w-full h-2.5 bg-[#EAF0EE] dark:bg-ios-darkCardElevated rounded-full overflow-hidden">
+                        <div style="width: ${pct}%" class="h-full bg-gradient-to-r from-[#5A93A5] to-[#4E8268] rounded-full transition-all duration-300"></div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="addWater(200)" class="ios-press py-2 rounded-xl bg-[#5A93A5]/12 text-[#326170] dark:text-[#98C8D6] text-xs font-extrabold">+200 мл</button>
+                        <button onclick="addWater(250)" class="ios-press py-2 rounded-xl bg-[#5A93A5]/18 text-[#295361] dark:text-[#AAD4E0] text-xs font-extrabold">+250 мл</button>
+                        <button onclick="addWater(500)" class="ios-press py-2 rounded-xl bg-[#3D6E64] text-white text-xs font-extrabold">+500 мл</button>
+                    </div>
+                </section>
+            `;
+        }
+
+        function renderWorkoutTab() {
+            const workout = getWorkoutForWeekAndDay(appState.currentWeek, selectedDaySlot);
+            const isBear = appState.profileKey === 'bear';
+            const weightDiff = Math.round((Number(appState.weight) - Number(appState.goalWeight)) * 10) / 10;
+
+            return `
+                ${renderQuoteCard()}
+
+                <!-- Шапка 52-недельного плана для Медвежонка (Сергея) / Кисуни (Ани) -->
+                <section class="bg-gradient-to-br from-[#263C37] via-[#314E47] to-[#4A6E63] text-white rounded-[26px] p-5 shadow-xl border border-[#96C2B6]/20 space-y-3.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/12 text-[#D6ECE6] inline-block">
+                                ${workout.info.macroTitle}
+                            </span>
+                            <h2 class="text-2xl font-extrabold tracking-tight mt-2">Неделя ${workout.week} из 52</h2>
+                            <p class="text-xs text-[#DCE8E4] mt-0.5 leading-snug">${workout.info.blockTitle}</p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="changeWeek(-1)" aria-label="Предыдущая неделя" class="ios-press w-9 h-9 rounded-xl bg-white/12 flex items-center justify-center text-white">
+                                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="changeWeek(1)" aria-label="Следующая неделя" class="ios-press w-9 h-9 rounded-xl bg-white/12 flex items-center justify-center text-white">
+                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Мини-прогресс веса к цели -->
+                    <div class="bg-white/10 rounded-2xl p-3 flex items-center justify-between text-xs">
+                        <div>
+                            <span class="text-[#DCE8E4]">Текущий вес:</span>
+                            <strong class="ml-1 font-extrabold">${appState.weight} кг</strong>
+                            <span class="text-[#B8D6CE] ml-1">(цель ${appState.goalWeight} кг)</span>
+                        </div>
+                        <button onclick="openCheckInModal()" class="ios-press px-2.5 py-1 rounded-xl bg-white/15 font-extrabold text-[11px]">
+                            ${weightDiff > 0 ? `До цели −${weightDiff} кг` : 'Цель достигнута!'}
+                        </button>
+                    </div>
+
+                    ${workout.isDeload ? `
+                    <div class="bg-[#568A73]/30 border border-[#99C9B3]/35 rounded-2xl p-3 text-xs text-[#E4F4EC] font-semibold flex items-center gap-2">
+                        <i data-lucide="leaf" class="w-4 h-4 text-[#A9DEC5] shrink-0"></i>
+                        <span>Плановая разгрузочная неделя (Нед. ${workout.week}): объём снижен на 35%, работа с запасом RIR 4.</span>
+                    </div>` : ''}
+
+                    ${workout.info.isMeasureWeek ? `
+                    <div class="bg-amber-400/15 border border-amber-200/30 rounded-2xl p-3 text-xs text-amber-100 font-semibold flex items-center justify-between gap-2">
+                        <span>Неделя ${workout.week}: время контрольных замеров веса и пересчёта КБЖУ!</span>
+                        <button onclick="openCheckInModal()" class="ios-press px-2.5 py-1 rounded-lg bg-amber-300/25 font-extrabold shrink-0">Записать</button>
+                    </div>` : ''}
+
+                    <!-- Выбор тренировочного дня (3 тренировки в неделю) -->
+                    <div class="grid grid-cols-3 gap-1.5">
+                        ${[1, 2, 3].map(d => `
+                            <button onclick="selectDaySlot(${d})" class="ios-press py-2 rounded-xl text-xs font-extrabold transition-all ${selectedDaySlot === d ? 'bg-[#DCECE7] text-[#1D302B] shadow-sm' : 'bg-white/10 text-[#E5EEEC]'}">
+                                День ${d}
+                            </button>
+                        `).join('')}
+                    </div>
+
+                    <!-- Самочувствие / уровень стресса сегодня -->
+                    <div>
+                        <p class="text-[11px] font-bold text-[#DCE8E4] mb-1.5">
+                            ${isBear ? 'Самочувствие и давление сегодня:' : 'Уровень стресса и энергии сегодня:'}
+                        </p>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            ${[
+                                { id: 'tired', label: isBear ? 'Устал (мягко)' : 'День стресса (−)' },
+                                { id: 'normal', label: 'Норма (100%)' },
+                                { id: 'energetic', label: 'Бодро (RIR 1–2)' }
+                            ].map(r => `
+                                <button onclick="setReadiness('${r.id}')" class="ios-press py-2 px-2 rounded-xl text-[11px] font-bold border ${appState.readinessEnergy === r.id ? 'bg-white text-[#1D302B] border-white' : 'bg-white/6 text-[#DCE8E4] border-white/12'}">
+                                    ${r.label}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    ${!isBear ? `
+                    <!-- Флаг формата 30-минутной тренировки для Ани -->
+                    <div>
+                        <p class="text-[11px] font-bold text-[#DCE8E4] mb-1.5">Формат 30-минутной сессии:</p>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            ${ANNA_FORMAT_MODES.map(fmt => `
+                                <button onclick="setAnnaFormat('${fmt.id}')" class="ios-press py-1.5 px-2.5 rounded-xl text-[11px] font-bold border text-left ${appState.annaFormat === fmt.id ? 'bg-[#DCECE7] text-[#1D302B] border-white' : 'bg-white/6 text-[#DCE8E4] border-white/12'}">
+                                    ${fmt.label}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>` : ''}
+
+                    <button onclick="startLiveWorkout()" class="ios-press w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#5B8E82] to-[#4A786D] text-white font-extrabold text-sm shadow-lg shadow-black/20 border border-white/15 flex items-center justify-center gap-2">
+                        <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+                        <span>Тренируемся вместе (${isBear ? 'до 60 мин' : 'ровно 30 мин'})</span>
+                    </button>
+                </section>
+
+                <!-- Safety-правила профиля (Гипертензия / Кисти / Стресс) -->
+                <section class="bg-white dark:bg-ios-darkCard rounded-[22px] p-4 shadow-sm border border-[#4F776D]/20 space-y-2">
+                    <div class="flex items-center gap-2 text-xs font-extrabold text-[#3A685E] dark:text-[#89B8AC]">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                        <span>Правила безопасности · ${appState.displayName}</span>
+                    </div>
+                    <ul class="space-y-1.5 text-xs text-[#2E3E3A] dark:text-[#D9E3DF] leading-relaxed">
+                        ${(appState.safetyRules || []).map(rule => `
+                            <li class="flex items-start gap-2">
+                                <span class="text-[#3A685E] font-extrabold">•</span>
+                                <span>${rule}</span>
+                            </li>
+                        `).join('')}
+                    </ul>
+                </section>
+
+                ${renderWaterTrackerCard()}
+
+                <!-- Список упражнений выбранного дня + кнопка ротации блока -->
+                <section class="bg-white dark:bg-ios-darkCard rounded-[24px] p-4 shadow-sm border border-black/5 dark:border-white/10 space-y-3">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <h3 class="text-base font-extrabold">Упражнения (${workout.items.length})</h3>
+                            <p class="text-[11px] text-ios-gray leading-snug mt-0.5">${workout.sessionTypeLabel}</p>
+                        </div>
+                        <button onclick="rotateBlockVariations()" class="ios-press px-2.5 py-1.5 rounded-xl bg-[#4E7C71]/15 text-[#335B52] dark:text-[#9AC5BA] text-[11px] font-extrabold shrink-0 flex items-center gap-1">
+                            <i data-lucide="shuffle" class="w-3.5 h-3.5"></i>
+                            <span>Новый блок</span>
+                        </button>
+                    </div>
+
+                    <div class="space-y-3">
+                        ${workout.items.map((entry, idx) => {
+                            const ex = entry.exercise;
+                            const workSec = entry.workSeconds || ex.baseSeconds || 40;
+                            return `
+                                <div class="bg-ios-bg dark:bg-ios-darkCardElevated rounded-2xl p-3.5 space-y-2.5 border border-black/5 dark:border-white/5">
+                                    <div class="flex items-start justify-between gap-2.5">
+                                        <div onclick="openExerciseModal('${ex.id}')" class="ios-press cursor-pointer min-w-0 flex-1 space-y-1">
+                                            <span class="text-[10px] font-extrabold uppercase tracking-wider" style="color:${ex.accentColor || '#4F776D'}">${ex.muscle}</span>
+                                            <h4 class="text-sm font-extrabold leading-snug">${entry.displayTitle}</h4>
+                                            <p class="text-xs font-bold text-[#2D3D39] dark:text-[#D5DFDC]">
+                                                ${entry.sets} подх. × ${entry.targetText} · Темп ${entry.tempo}
+                                            </p>
+                                            <p class="text-[11px] text-ios-gray">
+                                                Отдых ${entry.rest} сек · ${entry.rir}
+                                            </p>
+                                        </div>
+                                        <button onclick="openExerciseModal('${ex.id}')" class="ios-press px-2.5 py-1.5 rounded-xl bg-white dark:bg-ios-darkCard text-[11px] font-extrabold text-[#3A685E] dark:text-[#89B8AC] shrink-0 border border-black/5 dark:border-white/10">
+                                            Техника и таймер
+                                        </button>
+                                    </div>
+
+                                    <!-- Подробное текстовое описание техники выполнения -->
+                                    <div class="bg-white/85 dark:bg-ios-darkCard rounded-xl p-3 space-y-1 text-xs text-[#253430] dark:text-[#DCE6E3] border border-black/5 dark:border-white/5">
+                                        ${(ex.steps || []).map((st, sIdx) => `
+                                            <p class="leading-relaxed"><strong>${sIdx + 1}.</strong> ${st}</p>
+                                        `).join('')}
+                                        <p class="text-[11px] text-[#8F3D39] dark:text-[#E59894] font-semibold pt-1">
+                                            Контроль: ${ex.mistakes}
+                                        </p>
+                                    </div>
+
+                                    <div class="flex items-center justify-between pt-1 text-[11px]">
+                                        <button onclick="startExerciseCountdown(${workSec}, '${entry.displayTitle.replace(/'/g, "\\'")}')" class="ios-press px-3 py-1.5 rounded-xl bg-[#2C4741] dark:bg-[#669B8E] text-white dark:text-[#101A17] font-extrabold flex items-center gap-1.5">
+                                            <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+                                            <span>Таймер ${workSec} сек</span>
+                                        </button>
+                                        <button onclick="swapWorkoutExercise(${idx})" class="ios-press font-bold text-[#4B5E59] dark:text-[#C5D2CE] flex items-center gap-1">
+                                            <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
+                                            <span>Заменить аналогом</span>
+                                        </button>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </section>
+            `;
+        }
+
+        function renderLibraryTab() {
+            const q = librarySearchQuery.trim().toLowerCase();
+            const filtered = EXERCISES_DB.filter(ex => {
+                if (libraryEquipmentFilter !== 'all' && ex.equipment !== libraryEquipmentFilter) return false;
+                if (!q) return true;
+                return ex.name.toLowerCase().includes(q) || ex.muscle.toLowerCase().includes(q) || String(ex.num) === q;
+            });
+
+            return `
+                <section class="bg-white dark:bg-ios-darkCard rounded-[24px] p-4 shadow-sm border border-black/5 dark:border-white/10 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="text-lg font-extrabold">База из 150 упражнений</h2>
+                            <p class="text-xs text-ios-gray">Найдено: ${filtered.length} из ${EXERCISES_DB.length}</p>
+                        </div>
+                        <span class="text-xs font-extrabold px-2.5 py-1 rounded-xl bg-[#4E7C71]/15 text-[#335B52] dark:text-[#9AC5BA]">GIF + фазы</span>
+                    </div>
+
+                    <div class="relative">
+                        <i data-lucide="search" class="w-4 h-4 text-ios-gray absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" value="${librarySearchQuery}" oninput="updateLibrarySearch(this.value)" placeholder="Поиск упражнения или мышц..."
+                            class="w-full bg-ios-bg dark:bg-ios-darkCardElevated pl-10 pr-4 py-2.5 rounded-xl text-xs font-semibold focus:outline-none">
+                    </div>
+
+                    <div class="grid grid-cols-4 gap-1.5">
+                        ${[
+                            { id: 'all', label: 'Все' },
+                            { id: 'bodyweight', label: 'Коврик' },
+                            { id: 'dumbbells', label: 'Гантели/Гири' },
+                            { id: 'gym', label: 'База' }
+                        ].map(f => `
+                            <button onclick="setLibraryEquipmentFilter('${f.id}')" class="ios-press py-2 rounded-xl text-[11px] font-extrabold ${libraryEquipmentFilter === f.id ? 'bg-[#2C4741] dark:bg-[#669B8E] text-white dark:text-[#101A17]' : 'bg-ios-bg dark:bg-ios-darkCardElevated text-ios-gray'}">
+                                ${f.label}
+                            </button>
+                        `).join('')}
+                    </div>
+                </section>
+
+                <section class="space-y-2.5">
+                    ${filtered.slice(0, 50).map(ex => {
+                        const sec = ex.baseSeconds || 40;
+                        return `
+                        <div class="bg-white dark:bg-ios-darkCard rounded-2xl p-3.5 shadow-xs border border-black/5 dark:border-white/10 space-y-2">
+                            <div class="flex items-start justify-between gap-2">
+                                <div onclick="openExerciseModal('${ex.id}')" class="ios-press cursor-pointer min-w-0 flex-1">
+                                    <span class="text-[10px] font-extrabold uppercase tracking-wider" style="color:${ex.accentColor}">#${ex.num} · ${ex.muscle}</span>
+                                    <h3 class="text-sm font-extrabold leading-snug mt-0.5">${ex.name}</h3>
+                                </div>
+                                <button onclick="startExerciseCountdown(${sec}, '${ex.name.replace(/'/g, "\\'")}')" class="ios-press px-2.5 py-1.5 rounded-xl bg-[#4E7C71]/15 text-[#335B52] dark:text-[#9AC5BA] text-[11px] font-extrabold shrink-0 flex items-center gap-1">
+                                    <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+                                    <span>${sec}с</span>
+                                </button>
+                            </div>
+                            <div onclick="openExerciseModal('${ex.id}')" class="ios-press cursor-pointer space-y-1 text-xs text-[#2E3E3A] dark:text-[#D9E3DF] leading-relaxed">
+                                ${(ex.steps || []).slice(0, 2).map((st, i) => `<p><strong>${i + 1}.</strong> ${st}</p>`).join('')}
+                            </div>
+                        </div>
+                    `;
+                    }).join('')}
+                    ${filtered.length > 50 ? `
+                    <p class="text-center text-xs text-ios-gray py-2">Показаны первые 50 упражнений. Используйте поиск для быстрого подбора.</p>` : ''}
+                </section>
+            `;
+        }
+
+        function renderStrategiesTab() {
+            const macros = calculateNutritionTargets();
+            const info = getMacroAndBlockInfo(appState.currentWeek);
+
+            return `
+                <!-- Персональный КБЖУ для текущего макроцикла -->
+                <section class="bg-gradient-to-br from-[#253B36] via-[#2F4B45] to-[#3B6862] text-white rounded-[26px] p-5 shadow-xl border border-[#8CB8AD]/20 space-y-3.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/12 text-[#D5ECE6] truncate">
+                            ${info.macroTitle}
+                        </span>
+                        <span class="text-xs font-bold text-[#D5ECE6] shrink-0">${appState.weight} → ${appState.goalWeight} кг</span>
+                    </div>
+                    <div>
+                        <p class="text-xs text-[#DCE8E4]">Ориентир КБЖУ на Неделю ${appState.currentWeek}</p>
+                        <p class="text-3xl font-extrabold tracking-tight mt-0.5">${macros.targetKcal} ккал</p>
+                        <p class="text-[11px] text-[#B8D6CE] mt-0.5">${info.macroKcalNote}</p>
+                    </div>
+                    <div class="grid grid-cols-4 gap-2 text-center">
+                        <div class="bg-white/10 rounded-2xl p-2.5">
+                            <p class="text-[10px] text-[#DCE8E4]">Белки</p>
+                            <p class="text-xs font-extrabold mt-0.5">${macros.proteinG} г</p>
+                        </div>
+                        <div class="bg-white/10 rounded-2xl p-2.5">
+                            <p class="text-[10px] text-[#DCE8E4]">Жиры</p>
+                            <p class="text-xs font-extrabold mt-0.5">${macros.fatG} г</p>
+                        </div>
+                        <div class="bg-white/10 rounded-2xl p-2.5">
+                            <p class="text-[10px] text-[#DCE8E4]">Углеводы</p>
+                            <p class="text-xs font-extrabold mt-0.5">${macros.carbsG} г</p>
+                        </div>
+                        <div class="bg-white/10 rounded-2xl p-2.5">
+                            <p class="text-[10px] text-[#DCE8E4]">Вода</p>
+                            <p class="text-xs font-extrabold mt-0.5">${macros.waterLiters} л</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Обзор 4 макроциклов на год -->
+                <section class="bg-white dark:bg-ios-darkCard rounded-[24px] p-4 shadow-sm border border-black/5 dark:border-white/10 space-y-2.5">
+                    <h2 class="text-base font-extrabold">Годовая карта: 4 макроцикла (52 нед.)</h2>
+                    ${MACROCYCLES_META.map(m => {
+                        const isBear = appState.profileKey === 'bear';
+                        const isCurrent = appState.currentWeek >= m.weeks[0] && appState.currentWeek <= m.weeks[1];
+                        return `
+                            <div class="p-3 rounded-2xl border ${isCurrent ? 'bg-[#4E7C71]/15 border-[#4E7C71]' : 'bg-ios-bg dark:bg-ios-darkCardElevated border-transparent'}">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-extrabold">${isBear ? m.bearTitle : m.kittyTitle}</span>
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/5 dark:bg-white/10 shrink-0">Нед. ${m.weeks[0]}–${m.weeks[1]}</span>
+                                </div>
+                                <p class="text-[11px] text-ios-gray mt-1">${isBear ? m.bearKcal : m.kittyKcal}</p>
+                            </div>
+                        `;
+                    }).join('')}
+                </section>
+
+                <!-- Стратегии похудения -->
+                <section class="space-y-2.5">
+                    <h2 class="text-base font-extrabold px-1">Стратегии похудения и удержания формы</h2>
+                    ${WEIGHT_LOSS_STRATEGIES.map(st => `
+                        <div class="bg-white dark:bg-ios-darkCard rounded-[22px] p-4 shadow-xs border border-black/5 dark:border-white/10 space-y-1.5">
+                            <h3 class="text-sm font-extrabold leading-snug">${st.title}</h3>
+                            <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#4E7C71]/15 text-[#335B52] dark:text-[#9AC5BA]">${st.tag}</span>
+                            <p class="text-xs text-[#2E3E3A] dark:text-[#D9E3DF] leading-relaxed pt-1">${st.summary}</p>
+                            <p class="text-xs font-semibold text-[#33635A] dark:text-[#91C2B7] leading-relaxed">Практика: ${st.action}</p>
+                        </div>
+                    `).join('')}
+                </section>
+
+                <!-- Лучшие книги -->
+                <section class="space-y-2.5">
+                    <h2 class="text-base font-extrabold px-1">Лучшие книги о привычках и форме</h2>
+                    ${BEST_BOOKS.map(bk => `
+                        <div class="bg-white dark:bg-ios-darkCard rounded-[22px] p-4 shadow-xs border border-black/5 dark:border-white/10 space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="text-sm font-extrabold">${bk.title}</h3>
+                                <span class="text-[11px] font-bold text-ios-gray shrink-0">${bk.author}</span>
+                            </div>
+                            <p class="text-[11px] font-bold text-[#3A685E] dark:text-[#89B8AC]">${bk.focus}</p>
+                            <p class="text-xs text-[#2E3E3A] dark:text-[#D9E3DF] leading-relaxed">${bk.takeaway}</p>
+                        </div>
+                    `).join('')}
+                </section>
+            `;
+        }
+
+        function renderProfileTab() {
+            const rem = appState.reminder || { enabled: true, time: '19:30', days: [1, 3, 5] };
+            const weekDays = [
+                { d: 1, label: 'Пн' },
+                { d: 2, label: 'Вт' },
+                { d: 3, label: 'Ср' },
+                { d: 4, label: 'Чт' },
+                { d: 5, label: 'Пт' },
+                { d: 6, label: 'Сб' },
+                { d: 0, label: 'Вс' }
+            ];
+
+            return `
+                <!-- Карточка закреплённого профиля -->
+                <section class="bg-white dark:bg-ios-darkCard rounded-[24px] p-4 shadow-sm border border-black/5 dark:border-white/10 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#3A685E] dark:text-[#89B8AC]">Закреплённый профиль</span>
+                            <h2 class="text-xl font-extrabold mt-0.5">${appState.displayName}</h2>
+                            <p class="text-xs text-ios-gray">${appState.age} лет · ${appState.height} см · Старт ${appState.startWeight} кг</p>
+                        </div>
+                        <button onclick="openCheckInModal()" class="ios-press px-3 py-2 rounded-xl bg-[#2C4741] dark:bg-[#669B8E] text-white dark:text-[#101A17] text-xs font-extrabold shrink-0">
+                            Записать вес
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="bg-ios-bg dark:bg-ios-darkCardElevated rounded-2xl p-3">
+                            <p class="text-[10px] text-ios-gray font-bold">Текущий вес</p>
+                            <p class="text-base font-extrabold mt-0.5">${appState.weight} кг</p>
+                        </div>
+                        <div class="bg-ios-bg dark:bg-ios-darkCardElevated rounded-2xl p-3">
+                            <p class="text-[10px] text-ios-gray font-bold">Цель</p>
+                            <p class="text-base font-extrabold mt-0.5">${appState.goalWeight} кг</p>
+                        </div>
+                        <div class="bg-ios-bg dark:bg-ios-darkCardElevated rounded-2xl p-3">
+                            <p class="text-[10px] text-ios-gray font-bold">Тренировок</p>
+                            <p class="text-base font-extrabold mt-0.5">${appState.completedWorkouts || 0}</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-ios-bg dark:bg-ios-darkCardElevated rounded-2xl p-3.5 space-y-1.5 text-xs">
+                        <p><strong>График:</strong> ${appState.scheduleText}</p>
+                        <p><strong>Инвентарь:</strong> ${appState.equipmentText}</p>
+                        <p><strong>Активность:</strong> ${appState.stepsTargetText}</p>
+                        <p><strong>Режим сна:</strong> ${appState.sleepTargetText}</p>
+                    </div>
+                </section>
+
+                <!-- Журнал замеров веса -->
+                <section class="bg-white dark:bg-ios-darkCard rounded-[24px] p-4 shadow-sm border border-black/5 dark:border-white/10 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-sm font-extrabold">Динамика веса</h3>
+                        <button onclick="openCheckInModal()" class="ios-press text-xs font-extrabold text-[#3A685E] dark:text-[#89B8AC]">+ Новый замер</button>
+                    </div>
+                    <div class="space-y-1.5">
+                        ${(appState.weightLogs || []).slice(-5).reverse().map(log => `
+                            <div class="flex items-center justify-between text-xs bg-ios-bg dark:bg-ios-darkCardElevated px-3 py-2 rounded-xl">
+                                <span class="font-semibold">${log.date} ${log.note ? `· ${log.note}` : ''}</span>
+                                <strong class="font-extrabold">${log.weight} кг</strong>
+                            </div>
+                        `).join('')}
+                    </div>
+                </section>
+
+                <!-- Напоминания и время тренировок -->
+                <section class="bg-white dark:bg-ios-darkCard rounded-[24px] p-4 shadow-sm border border-black/5 dark:border-white/10 space-y-3.5">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-sm font-extrabold">Напоминания и мотивация</h3>
+                            <p class="text-[11px] text-ios-gray">График: Пн / Ср / Пт (можешь изменить)</p>
+                        </div>
+                        <button onclick="toggleReminderEnabled()" class="ios-press px-3 py-1.5 rounded-xl text-xs font-extrabold ${rem.enabled ? 'bg-[#3D6E64] text-white' : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300'}">
+                            ${rem.enabled ? 'Вкл' : 'Выкл'}
+                        </button>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-3 bg-ios-bg dark:bg-ios-darkCardElevated p-3 rounded-2xl">
+                        <label for="coach-reminder-time" class="text-xs font-bold">Вечернее время</label>
+                        <input id="coach-reminder-time" type="time" value="${rem.time || '19:30'}" onchange="updateReminderTime(this.value)"
+                            class="bg-white dark:bg-ios-darkCard px-3 py-1.5 rounded-xl text-xs font-extrabold border border-black/10 dark:border-white/10 focus:outline-none">
+                    </div>
+
+                    <div class="grid grid-cols-7 gap-1">
+                        ${weekDays.map(item => {
+                            const active = (rem.days || []).includes(item.d);
+                            return `
+                                <button onclick="toggleReminderDay(${item.d})" class="ios-press py-2 rounded-xl text-xs font-extrabold ${active ? 'bg-[#2C4741] dark:bg-[#669B8E] text-white dark:text-[#101A17]' : 'bg-ios-bg dark:bg-ios-darkCardElevated text-ios-gray'}">
+                                    ${item.label}
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="requestCoachNotificationPermission()" class="ios-press py-2.5 px-3 rounded-xl bg-[#4E7C71]/15 text-[#335B52] dark:text-[#9AC5BA] text-xs font-extrabold">
+                            Разрешить пуши
+                        </button>
+                        <button onclick="sendMotivationalNotification(true)" class="ios-press py-2.5 px-3 rounded-xl bg-[#2C4741] dark:bg-[#EBF2F0] text-white dark:text-[#182623] text-xs font-extrabold">
+                            Мотивация сейчас
+                        </button>
+                    </div>
+                </section>
+            `;
+        }
+
+        // =====================================================================
+        // 7. СТАРТОВЫЙ ВЫБОР ПРОФИЛЯ БЕЗ НАСТРОЕК + КОНТРОЛЬНЫЙ ЧЕК-ИН ВЕСА
+        // =====================================================================
+
+        function openProfileWelcomePicker() {
+            showModal(`
+                <div class="space-y-4 py-2">
+                    <div class="text-center space-y-1">
+                        <h2 class="text-xl font-extrabold">Выберите профиль</h2>
+                        <p class="text-xs text-ios-gray">Выбор фиксируется при первом запуске</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="confirmInitialProfile('bear')" class="ios-press py-5 px-4 rounded-2xl bg-gradient-to-br from-[#283E39] to-[#3B5E56] text-white font-extrabold text-base shadow-md border border-white/10 text-center">
+                            Медвежонок
+                        </button>
+
+                        <button onclick="confirmInitialProfile('kitty')" class="ios-press py-5 px-4 rounded-2xl bg-gradient-to-br from-[#34544E] to-[#4D7A70] text-white font-extrabold text-base shadow-md border border-white/10 text-center">
+                            Кисуня
+                        </button>
+                    </div>
+                </div>
+            `);
+        }
+
+        function confirmInitialProfile(chosenKey) {
+            if (rootState.lockedProfileKey) return;
+            const validKey = chosenKey === 'kitty' ? 'kitty' : 'bear';
+            rootState.activeProfileKey = validKey;
+            rootState.lockedProfileKey = validKey;
+            appState = rootState.profiles[validKey] || createProfileState(validKey);
+
+            ensureDailyTrackers();
+            saveRootState();
+            updateProfileBadgeUI();
+            closeModal();
+            switchTab('workout');
+            showToast(`Профиль «${appState.displayName}» активирован!`);
+        }
+
+        function openCheckInModal() {
+            showModal(`
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#3A685E] dark:text-[#89B8AC]">Контроль прогресса</span>
+                        <h2 class="text-lg font-extrabold">Замер веса · ${appState.displayName}</h2>
+                    </div>
+                    <button onclick="closeModal()" aria-label="Закрыть" class="ios-press w-8 h-8 rounded-full bg-zinc-200 dark:bg-ios-darkCardElevated flex items-center justify-center text-ios-gray">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <form onsubmit="submitWeightCheckIn(event)" class="space-y-3.5">
+                    <div>
+                        <label class="text-xs font-bold text-ios-gray block mb-1">Текущий вес (кг)</label>
+                        <input id="checkin-weight" type="number" step="0.1" min="40" max="200" required value="${appState.weight}"
+                            class="w-full bg-white dark:bg-ios-darkCardElevated px-4 py-3 rounded-2xl text-lg font-extrabold border border-black/10 dark:border-white/10">
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold text-ios-gray block mb-1">Заметка (объёмы, сон, самочувствие)</label>
+                        <input id="checkin-note" type="text" placeholder="Например: Неделя ${appState.currentWeek}, самочувствие отличное"
+                            class="w-full bg-white dark:bg-ios-darkCardElevated px-3.5 py-2.5 rounded-xl text-xs font-semibold border border-black/10 dark:border-white/10">
+                    </div>
+                    <button type="submit" class="ios-press w-full py-3.5 rounded-2xl bg-[#2C4741] text-white font-extrabold text-sm">
+                        Сохранить замер и пересчитать КБЖУ
+                    </button>
+                </form>
+            `);
+        }
+
+        function submitWeightCheckIn(e) {
+            e.preventDefault();
+            const newWeight = Number(document.getElementById('checkin-weight').value);
+            const note = document.getElementById('checkin-note').value.trim() || `Неделя ${appState.currentWeek}`;
+            if (!newWeight || newWeight < 40) return;
+
+            appState.weight = Math.round(newWeight * 10) / 10;
+            if (!Array.isArray(appState.weightLogs)) appState.weightLogs = [];
+            appState.weightLogs.push({
+                date: getTodayIsoDate(),
+                weight: appState.weight,
+                note
+            });
+
+            ensureDailyTrackers();
+            saveRootState();
+            closeModal();
+            renderActiveTab();
+            showToast(`Вес ${appState.weight} кг сохранён, КБЖУ и вода пересчитаны!`);
+        }
+
+        function openExerciseModal(exerciseId) {
+            const ex = EXERCISES_DB.find(item => item.id === exerciseId);
+            if (!ex) return;
+            openExerciseId = exerciseId;
+            const defaultSec = ex.baseSeconds || 40;
+
+            showModal(`
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider" style="color:${ex.accentColor}">#${ex.num} · ${ex.muscle}</span>
+                    <button onclick="closeModal()" aria-label="Закрыть технику" class="ios-press w-8 h-8 rounded-full bg-zinc-200 dark:bg-ios-darkCardElevated flex items-center justify-center text-ios-gray">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <h2 class="text-lg font-extrabold leading-snug mb-3">${ex.name}</h2>
+
+                <!-- Встроенный таймер обратного отсчёта выполнения упражнения -->
+                <div class="bg-[#233732] text-white rounded-2xl p-4 mb-4 border border-[#7CA99E]/25 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#BCE3D8]">Таймер выполнения</span>
+                        <span id="modal-ex-timer-val" class="text-2xl font-extrabold text-[#D6ECE6]">${defaultSec} сек</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="adjustModalExerciseTimer(-10)" class="ios-press px-2.5 py-1.5 rounded-xl bg-white/10 text-xs font-extrabold">−10с</button>
+                        <button type="button" id="modal-ex-timer-toggle" onclick="toggleModalExerciseTimer(${defaultSec})" class="ios-press flex-1 py-2 rounded-xl bg-[#669B8E] text-[#0F1815] text-xs font-extrabold">
+                            Старт таймера
+                        </button>
+                        <button type="button" onclick="adjustModalExerciseTimer(10)" class="ios-press px-2.5 py-1.5 rounded-xl bg-white/10 text-xs font-extrabold">+10с</button>
+                        <button type="button" onclick="resetModalExerciseTimer(${defaultSec})" class="ios-press px-2.5 py-1.5 rounded-xl bg-white/10 text-xs font-extrabold">Сброс</button>
+                    </div>
+                </div>
+
+                <div class="space-y-2 mb-4">
+                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-ios-gray">Фазы движения</p>
+                    ${(ex.phases || []).map((ph, i) => `
+                        <div class="bg-white dark:bg-ios-darkCardElevated rounded-xl p-3 border border-black/5 dark:border-white/10">
+                            <p class="text-xs font-extrabold text-[#3A685E] dark:text-[#89B8AC]">Этап ${i + 1}: ${ph.label}</p>
+                            <p class="text-xs text-[#2E3E3A] dark:text-[#D9E3DF] mt-0.5 leading-relaxed">${ph.hint}</p>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <div class="space-y-1.5 mb-4">
+                    <p class="text-[11px] font-extrabold uppercase tracking-wider text-ios-gray">Подробная техника выполнения</p>
+                    ${(ex.steps || []).map((st, idx) => `
+                        <p class="text-xs text-[#23312E] dark:text-[#E5ECE9] leading-relaxed"><strong>${idx + 1}.</strong> ${st}</p>
+                    `).join('')}
+                </div>
+
+                <div class="bg-[#C45B56]/10 border border-[#C45B56]/25 rounded-2xl p-3">
+                    <p class="text-xs font-extrabold text-[#9E433E] dark:text-[#E89B96]">Важно по безопасности</p>
+                    <p class="text-xs text-[#2E3E3A] dark:text-[#D9E3DF] mt-0.5 leading-relaxed">${ex.mistakes}</p>
+                </div>
+            `);
+        }
+
+        let modalCountdownSec = 40;
+        let modalCountdownInterval = null;
+
+        function clearModalExerciseTimer() {
+            if (modalCountdownInterval) {
+                clearInterval(modalCountdownInterval);
+                modalCountdownInterval = null;
+            }
+        }
+
+        function updateModalExerciseTimerLabel() {
+            const valEl = document.getElementById('modal-ex-timer-val');
+            if (valEl) valEl.textContent = `${Math.max(0, modalCountdownSec)} сек`;
+        }
+
+        function adjustModalExerciseTimer(delta) {
+            clearModalExerciseTimer();
+            const btn = document.getElementById('modal-ex-timer-toggle');
+            if (btn) btn.textContent = 'Старт таймера';
+            modalCountdownSec = Math.max(5, Math.min(600, (Number(modalCountdownSec) || 40) + delta));
+            updateModalExerciseTimerLabel();
+        }
+
+        function resetModalExerciseTimer(sec) {
+            clearModalExerciseTimer();
+            const btn = document.getElementById('modal-ex-timer-toggle');
+            if (btn) btn.textContent = 'Старт таймера';
+            modalCountdownSec = Number(sec) || 40;
+            updateModalExerciseTimerLabel();
+        }
+
+        function toggleModalExerciseTimer(fallbackSec = 40) {
+            const btn = document.getElementById('modal-ex-timer-toggle');
+            if (modalCountdownInterval) {
+                clearModalExerciseTimer();
+                if (btn) btn.textContent = 'Продолжить';
+                return;
+            }
+            if (!modalCountdownSec || modalCountdownSec <= 0) {
+                modalCountdownSec = Number(fallbackSec) || 40;
+            }
+            if (btn) btn.textContent = 'Пауза';
+            playCoachBeep('switch');
+
+            modalCountdownInterval = setInterval(() => {
+                if (modalCountdownSec > 1) {
+                    modalCountdownSec -= 1;
+                    if (modalCountdownSec <= 3) playCoachBeep('tick');
+                    updateModalExerciseTimerLabel();
+                } else {
+                    modalCountdownSec = 0;
+                    updateModalExerciseTimerLabel();
+                    clearModalExerciseTimer();
+                    playCoachBeep('done');
+                    if (btn) btn.textContent = 'Заново';
+                    showToast('Время выполнения упражнения завершено!');
+                }
+            }, 1000);
+        }
+
+        function startExerciseCountdown(seconds, title) {
+            clearModalExerciseTimer();
+            modalCountdownSec = Number(seconds) || 40;
+            showModal(`
+                <div class="space-y-4 py-1 text-center">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#3A685E] dark:text-[#89B8AC]">Таймер упражнения</span>
+                        <button onclick="closeModal()" aria-label="Закрыть таймер" class="ios-press w-8 h-8 rounded-full bg-zinc-200 dark:bg-ios-darkCardElevated flex items-center justify-center text-ios-gray">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <h2 class="text-base font-extrabold leading-snug">${title}</h2>
+                    <div id="modal-ex-timer-val" class="text-4xl font-extrabold text-[#2C4741] dark:text-[#98C8BC] py-2">
+                        ${modalCountdownSec} сек
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="adjustModalExerciseTimer(-10)" class="ios-press px-3 py-2.5 rounded-xl bg-white dark:bg-ios-darkCardElevated text-xs font-extrabold border border-black/10 dark:border-white/10">−10с</button>
+                        <button type="button" id="modal-ex-timer-toggle" onclick="toggleModalExerciseTimer(${modalCountdownSec})" class="ios-press flex-1 py-3 rounded-2xl bg-[#2C4741] dark:bg-[#669B8E] text-white dark:text-[#101A17] text-sm font-extrabold">
+                            Старт
+                        </button>
+                        <button type="button" onclick="adjustModalExerciseTimer(10)" class="ios-press px-3 py-2.5 rounded-xl bg-white dark:bg-ios-darkCardElevated text-xs font-extrabold border border-black/10 dark:border-white/10">+10с</button>
+                        <button type="button" onclick="resetModalExerciseTimer(${seconds || 40})" class="ios-press px-3 py-2.5 rounded-xl bg-white dark:bg-ios-darkCardElevated text-xs font-extrabold border border-black/10 dark:border-white/10">Сброс</button>
+                    </div>
+                </div>
+            `);
+            toggleModalExerciseTimer(modalCountdownSec);
+        }
+
+        function showModal(htmlContent) {
+            const backdrop = document.getElementById('modal-backdrop');
+            const sheet = document.getElementById('modal-sheet');
+            sheet.innerHTML = `
+                <div class="w-10 h-1.5 bg-zinc-300 dark:bg-zinc-600 rounded-full mx-auto mt-3 mb-2"></div>
+                <div class="px-5 pb-6">${htmlContent}</div>
+            `;
+            backdrop.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            clearModalExerciseTimer();
+            document.getElementById('modal-backdrop').classList.add('hidden');
+        }
+
+        function closeModalOnBackdrop(e) {
+            if (!rootState.lockedProfileKey) return;
+            if (e && e.target === document.getElementById('modal-backdrop')) {
+                closeModal();
+            }
+        }
+
+        // =====================================================================
+        // 8. РЕЖИМ «ТРЕНИРУЕМСЯ ВМЕСТЕ» (С РАЗМИНКОЙ, ПОДХОДАМИ И ЗАМИНКОЙ)
+        // =====================================================================
+
+        let liveSession = null;
+        let liveIntervalId = null;
+
+        function startLiveWorkout() {
+            const workout = getWorkoutForWeekAndDay(appState.currentWeek, selectedDaySlot);
+            if (!workout.items.length) return;
+            const isBear = appState.profileKey === 'bear';
+
+            const warmupEx = EXERCISES_DB[0];
+            const cooldownEx = EXERCISES_DB[4];
+            const queue = [
+                {
+                    mode: 'warmup',
+                    setNum: 1,
+                    totalSets: 1,
+                    exercise: warmupEx,
+                    displayTitle: isBear ? 'Разминка суставов и пульса (6 мин)' : 'Мягкая суставная разминка (4 мин)',
+                    targetText: isBear ? '6 минут: плечи, кисти, тазобедренные, ровное дыхание' : '4 минуты: плавный разогрев спины, бёдер и плеч',
+                    tempo: 'Плавный',
+                    rir: 'Пульс комфортный',
+                    secondsLeft: isBear ? 360 : 240
+                }
+            ];
+
+            workout.items.forEach((entry, exIdx) => {
+                for (let s = 1; s <= entry.sets; s++) {
+                    queue.push({
+                        mode: 'work',
+                        exIdx,
+                        setNum: s,
+                        totalSets: entry.sets,
+                        exercise: entry.exercise,
+                        displayTitle: entry.displayTitle,
+                        targetText: entry.targetText,
+                        tempo: entry.tempo,
+                        rir: entry.rir,
+                        secondsLeft: entry.workSeconds || 40
+                    });
+                    if (s < entry.sets || exIdx < workout.items.length - 1) {
+                        queue.push({
+                            mode: 'rest',
+                            exIdx,
+                            setNum: s,
+                            totalSets: entry.sets,
+                            exercise: entry.exercise,
+                            displayTitle: entry.displayTitle,
+                            targetText: 'Восстановление дыхания',
+                            tempo: 'Спокойный вдох-выдох',
+                            rir: '',
+                            secondsLeft: entry.rest || 60
+                        });
+                    }
+                }
+            });
+
+            queue.push({
+                mode: 'cooldown',
+                setNum: 1,
+                totalSets: 1,
+                exercise: cooldownEx,
+                displayTitle: isBear ? 'Заминка и спокойная ходьба (12–15 мин)' : 'Заминка и растяжка (4 мин)',
+                targetText: isBear ? '12–15 минут спокойной ходьбы + вытяжение спины и бёдер' : '4 минуты спокойного дыхания и мягкой растяжки',
+                tempo: 'Спокойный',
+                rir: 'Восстановление',
+                secondsLeft: isBear ? 720 : 240
+            });
+
+            liveSession = {
+                queue,
+                stepIndex: 0,
+                paused: false
+            };
+
+            playCoachBeep('switch');
+            document.getElementById('live-workout-overlay').classList.remove('hidden');
+            renderLiveWorkoutScreen();
+            startLiveTimerLoop();
+        }
+
+        function startLiveTimerLoop() {
+            if (liveIntervalId) clearInterval(liveIntervalId);
+            liveIntervalId = setInterval(() => {
+                if (!liveSession || liveSession.paused) return;
+                const current = liveSession.queue[liveSession.stepIndex];
+                if (!current) return;
+
+                if (current.secondsLeft > 1) {
+                    current.secondsLeft -= 1;
+                    if (current.secondsLeft <= 3) playCoachBeep('tick');
+                    updateLiveTimerTextOnly();
+                } else {
+                    nextLiveStep(false);
+                }
+            }, 1000);
+        }
+
+        function formatSecondsMinSec(sec) {
+            const s = Math.max(0, Number(sec) || 0);
+            if (s < 60) return `${s} сек`;
+            const m = Math.floor(s / 60);
+            const rem = s % 60;
+            return `${m}:${String(rem).padStart(2, '0')}`;
+        }
+
+        function updateLiveTimerTextOnly() {
+            const current = liveSession?.queue?.[liveSession.stepIndex];
+            const el = document.getElementById('live-seconds-display');
+            if (el && current) {
+                el.textContent = formatSecondsMinSec(current.secondsLeft);
+            }
+        }
+
+        function nextLiveStep(manual = true) {
+            if (!liveSession) return;
+            if (liveSession.stepIndex + 1 < liveSession.queue.length) {
+                liveSession.stepIndex += 1;
+                if (manual) playCoachBeep('switch');
+                else playCoachBeep('done');
+                renderLiveWorkoutScreen();
+            } else {
+                finishLiveWorkout();
+            }
+        }
+
+        function toggleLivePause() {
+            if (!liveSession) return;
+            liveSession.paused = !liveSession.paused;
+            renderLiveWorkoutScreen();
+        }
+
+        function finishLiveWorkout() {
+            if (liveIntervalId) {
+                clearInterval(liveIntervalId);
+                liveIntervalId = null;
+            }
+            liveSession = null;
+            document.getElementById('live-workout-overlay').classList.add('hidden');
+            playCoachBeep('done');
+
+            appState.completedWorkouts = (Number(appState.completedWorkouts) || 0) + 1;
+            appState.streakDays = (Number(appState.streakDays) || 0) + 1;
+            saveRootState();
+            renderActiveTab();
+            showToast(`Отличная работа, ${appState.displayName}! Тренировка засчитана`);
+        }
+
+        function exitLiveWorkout() {
+            if (liveIntervalId) {
+                clearInterval(liveIntervalId);
+                liveIntervalId = null;
+            }
+            liveSession = null;
+            document.getElementById('live-workout-overlay').classList.add('hidden');
+            showToast('Сессия завершена', 'info');
+        }
+
+        function renderLiveWorkoutScreen() {
+            const overlay = document.getElementById('live-workout-overlay');
+            if (!overlay || !liveSession) return;
+            const current = liveSession.queue[liveSession.stepIndex];
+            const pct = Math.round(((liveSession.stepIndex + 1) / liveSession.queue.length) * 100);
+            const isRest = current.mode === 'rest';
+            const isWarmup = current.mode === 'warmup';
+            const isCooldown = current.mode === 'cooldown';
+            const isBear = appState.profileKey === 'bear';
+
+            const badgeLabel = isWarmup
+                ? 'Разминка'
+                : isCooldown
+                ? 'Заминка'
+                : isRest
+                ? 'Отдых'
+                : `Подход ${current.setNum} из ${current.totalSets}`;
+
+            const safetyBanner = isBear
+                ? 'Выдох на усилии · Без задержки дыхания · Кисти нейтрально'
+                : 'Ровное дыхание · Темп без надрыва';
+
+            const phaseHint = isRest
+                ? 'Восстановите дыхание, сделайте глоток воды и подготовьтесь к следующему подходу.'
+                : isWarmup || isCooldown
+                ? current.targetText
+                : (current.exercise.phases?.[1]?.hint || current.exercise.steps?.[0] || '');
+
+            overlay.innerHTML = `
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-[#95C4B8]">
+                            ${appState.displayName} · Шаг ${liveSession.stepIndex + 1} / ${liveSession.queue.length}
+                        </span>
+                        <button onclick="exitLiveWorkout()" class="ios-press px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold text-[#DCE8E4]">
+                            Выйти
+                        </button>
+                    </div>
+
+                    <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden">
+                        <div style="width: ${pct}%" class="h-full bg-[#6AA395] transition-all duration-300"></div>
+                    </div>
+
+                    <div class="bg-[#233732] border border-[#6AA395]/30 rounded-2xl px-3 py-2 text-[11px] font-bold text-[#BCE3D8] text-center">
+                        ${safetyBanner}
+                    </div>
+
+                    <div class="bg-[#17221F]/95 rounded-3xl p-4 border border-white/10 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${isRest ? 'bg-[#5A93A5]/20 text-[#9FD0DE]' : 'bg-[#6AA395]/20 text-[#A8D5C9]'}">
+                                ${badgeLabel}
+                            </span>
+                            <span id="live-seconds-display" class="text-2xl font-extrabold text-[#9DD0C3] animate-phase">
+                                ${formatSecondsMinSec(current.secondsLeft)}
+                            </span>
+                        </div>
+
+                        <h2 class="text-base font-extrabold leading-snug">${current.displayTitle}</h2>
+                        ${!isRest && !isWarmup && !isCooldown ? `
+                        <p class="text-xs font-bold text-[#9ED1B7]">Цель: ${current.targetText} · Темп ${current.tempo} · ${current.rir}</p>` : ''}
+                        <p class="text-xs text-[#D5E0DC] leading-relaxed">${phaseHint}</p>
+
+                        ${!isRest ? `
+                        <div class="pt-2 border-t border-white/10 space-y-1.5 text-xs text-[#E4ECE9]">
+                            ${(current.exercise.steps || []).map((st, sIdx) => `
+                                <p class="leading-relaxed"><strong>${sIdx + 1}.</strong> ${st}</p>
+                            `).join('')}
+                            <p class="text-[11px] text-[#E89B96] font-semibold pt-1">${current.exercise.mistakes || ''}</p>
+                        </div>` : ''}
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 pt-4">
+                    <button onclick="toggleLivePause()" class="ios-press py-3.5 rounded-2xl bg-white/10 text-white font-extrabold text-sm">
+                        ${liveSession.paused ? 'Продолжить' : 'Пауза'}
+                    </button>
+                    <button onclick="nextLiveStep(true)" class="ios-press py-3.5 rounded-2xl bg-[#669B8E] text-[#0F1815] font-extrabold text-sm">
+                        Далее →
+                    </button>
+                </div>
+            `;
+        }
+
+        // =====================================================================
+        // 9. НАВИГАЦИЯ, ТЕМА И ЗАПУСК ПРИЛОЖЕНИЯ
+        // =====================================================================
+
+        function applyTheme() {
+            const html = document.documentElement;
+            const icon = document.getElementById('theme-icon');
+            if (rootState.theme === 'dark') {
+                html.classList.add('dark');
+                if (icon) icon.setAttribute('data-lucide', 'sun');
+            } else {
+                html.classList.remove('dark');
+                if (icon) icon.setAttribute('data-lucide', 'moon');
+            }
+            lucide.createIcons();
+        }
+
+        function toggleTheme() {
+            rootState.theme = rootState.theme === 'dark' ? 'light' : 'dark';
+            saveRootState();
+            applyTheme();
+        }
+
+        function updateProfileBadgeUI() {
+            const badge = document.getElementById('profile-lock-badge');
+            const sub = document.getElementById('header-subtitle');
+            if (badge) {
+                if (rootState.lockedProfileKey) {
+                    badge.textContent = appState.petName;
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+            }
+            if (sub) {
+                sub.textContent = `MedKi Fit · ${appState.displayName} · Неделя ${appState.currentWeek}/52`;
+            }
+        }
+
+        function switchTab(tabName) {
+            activeTab = tabName;
+            const navMap = {
+                workout: { el: 'nav-workout', title: 'План 52н' },
+                library: { el: 'nav-library', title: '150 упражнений' },
+                strategies: { el: 'nav-strategies', title: 'КБЖУ и стратегии' },
+                profile: { el: 'nav-profile', title: 'Профиль и режим' }
+            };
+
+            Object.entries(navMap).forEach(([key, cfg]) => {
+                const btn = document.getElementById(cfg.el);
+                if (!btn) return;
+                if (key === tabName) {
+                    btn.classList.remove('text-ios-gray');
+                    btn.classList.add('text-[#3A685E]', 'dark:text-[#89B8AC]');
+                } else {
+                    btn.classList.remove('text-[#3A685E]', 'dark:text-[#89B8AC]');
+                    btn.classList.add('text-ios-gray');
+                }
+            });
+
+            const titleEl = document.getElementById('header-title');
+            if (titleEl && navMap[tabName]) titleEl.textContent = navMap[tabName].title;
+            updateProfileBadgeUI();
+            renderActiveTab();
+            document.getElementById('main-content').scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function changeWeek(delta) {
+            const next = Math.max(1, Math.min(52, (Number(appState.currentWeek) || 1) + delta));
+            appState.currentWeek = next;
+            saveRootState();
+            updateProfileBadgeUI();
+            renderActiveTab();
+        }
+
+        function selectDaySlot(d) {
+            selectedDaySlot = d;
+            renderActiveTab();
+        }
+
+        function setReadiness(val) {
+            appState.readinessEnergy = val;
+            saveRootState();
+            renderActiveTab();
+        }
+
+        function setAnnaFormat(fmtId) {
+            appState.annaFormat = fmtId;
+            saveRootState();
+            renderActiveTab();
+            showToast('Формат 30-минутной тренировки обновлён');
+        }
+
+        function updateLibrarySearch(val) {
+            librarySearchQuery = val;
+            renderActiveTab();
+        }
+
+        function setLibraryEquipmentFilter(eq) {
+            libraryEquipmentFilter = eq;
+            renderActiveTab();
+        }
+
+        function renderActiveTab() {
+            ensureDailyTrackers();
+            const main = document.getElementById('main-content');
+            if (!main) return;
+
+            if (activeTab === 'workout') main.innerHTML = renderWorkoutTab();
+            else if (activeTab === 'library') main.innerHTML = renderLibraryTab();
+            else if (activeTab === 'strategies') main.innerHTML = renderStrategiesTab();
+            else if (activeTab === 'profile') main.innerHTML = renderProfileTab();
+
+            lucide.createIcons();
+        }
+
+        Object.assign(window, {
+            toggleTheme,
+            confirmInitialProfile,
+            openCheckInModal,
+            submitWeightCheckIn,
+            switchTab,
+            changeWeek,
+            selectDaySlot,
+            setReadiness,
+            setAnnaFormat,
+            rotateBlockVariations,
+            swapWorkoutExercise,
+            addWater,
+            resetWaterToday,
+            nextQuote,
+            updateLibrarySearch,
+            setLibraryEquipmentFilter,
+            openExerciseModal,
+            adjustModalExerciseTimer,
+            resetModalExerciseTimer,
+            toggleModalExerciseTimer,
+            startExerciseCountdown,
+            closeModal,
+            closeModalOnBackdrop,
+            startLiveWorkout,
+            toggleLivePause,
+            nextLiveStep,
+            finishLiveWorkout,
+            exitLiveWorkout,
+            dismissCoachBanner,
+            requestCoachNotificationPermission,
+            sendMotivationalNotification,
+            checkCoachReminderSchedule,
+            updateReminderTime,
+            toggleReminderEnabled,
+            toggleReminderDay
+        });
+
+        window.onload = function () {
+            applyTheme();
+            updateProfileBadgeUI();
+            switchTab('workout');
+            checkCoachReminderSchedule(false);
+            setInterval(() => checkCoachReminderSchedule(false), 60 * 1000);
+            setInterval(() => sendMotivationalNotification(false), 3 * 60 * 60 * 1000);
+
+            if (!rootState.lockedProfileKey) {
+                openProfileWelcomePicker();
+            }
+        };
+    </script>
+</body>
+</html>
